@@ -354,6 +354,7 @@ function isLocalHost(){return ["localhost","127.0.0.1","::1","[::1]"].includes(l
 function effectiveMode(st){if(st.mode==="worker")return "worker";return isLocalHost()?st.mode:"direct";}
 function isTokenPlan(base){try{return new URL(base).hostname===TOKEN_PLAN_HOST;}catch(e){return String(base||"").includes(TOKEN_PLAN_HOST);}}
 function connAdvice(status){
+ if(status===402)return "接口已连通，但该账号余额或套餐额度不足（Insufficient Balance）：给当前 Base URL 对应服务商充值/开通套餐；如果你的 Key 是阿里云 Token Plan 的，请切换到「阿里云 Token Plan」预设，不要用 DeepSeek 官方地址。";
  if(status===401||status===403)return "Key 无效、过期或与该服务商不匹配：核对 Key 是否属于当前 Base URL 的服务商，并确认套餐已开通。";
  if(status===404)return "接口路径或模型不存在：核对 Base URL 是否完整（通常以 /v1 结尾）、模型名是否与服务商控制台一致。";
  if(status===405)return "接口不接受这种请求方式：多为 Base URL 路径不对或该套餐接口不支持此端点；核对 Base URL，Token Plan 请改用本地代理。";
