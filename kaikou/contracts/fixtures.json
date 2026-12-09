@@ -1,0 +1,350 @@
+{
+  "description": "Synthetic structure fixtures; NOT production or mastery policy tests. Digest example is illustrative; canonical hash serialization must be implemented and verified separately.",
+  "cases": [
+    {
+      "id": "task",
+      "expectedValid": true,
+      "record": {
+        "entity": "InteractionTask",
+        "schemaVersion": "4.0-draft.2",
+        "taskId": "fixture-task",
+        "lessonId": "fixture-lesson",
+        "stage": "OUTPUT",
+        "uiKind": "transfer_challenge",
+        "prompt": "How would you decide what to do?",
+        "targetIds": [
+          "lie-in"
+        ],
+        "answerPolicy": {
+          "type": "open",
+          "serverOnly": true
+        },
+        "textFallback": "How would you decide what to do?",
+        "contextId": "fixture-context",
+        "policyVersion": "fixture-v1",
+        "revision": 1,
+        "createdAt": "2026-12-09T09:00:00+08:00",
+        "status": "active",
+        "allowedHints": []
+      }
+    },
+    {
+      "id": "attempt",
+      "expectedValid": true,
+      "record": {
+        "entity": "InteractionAttempt",
+        "schemaVersion": "4.0-draft.2",
+        "attemptId": "fixture-attempt",
+        "requestId": "fixture-request",
+        "taskId": "fixture-task",
+        "tryIndex": 1,
+        "raw": "The key lies in testing the idea.",
+        "assistance": "unknown",
+        "hints": [],
+        "createdAt": "2026-12-09T09:00:00+08:00",
+        "submittedAt": "2026-12-09T09:00:00+08:00",
+        "modality": "text",
+        "contentDigest": "246be010bdaac15edb750d8a286393e3afa728259fbb9e03c8bfa993b9249931",
+        "receiptRef": "fixture-receipt",
+        "revision": 2
+      }
+    },
+    {
+      "id": "observed",
+      "expectedValid": true,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": "fixture-attempt",
+        "targetId": "lie-in",
+        "kind": "production_observed",
+        "verdict": "correct",
+        "assistance": "unknown",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "fixture",
+        "sourceRef": "fixture-attempt",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing"
+      }
+    },
+    {
+      "id": "decision",
+      "expectedValid": true,
+      "record": {
+        "entity": "LearningDecision",
+        "schemaVersion": "4.0-draft.2",
+        "decisionId": "fixture-decision",
+        "policyVersion": "fixture-v1",
+        "snapshotVersion": "fixture-snapshot",
+        "evidenceIds": [
+          "fixture-evidence"
+        ],
+        "targets": [
+          "lie-in"
+        ],
+        "difficulty": {
+          "lexical": 2,
+          "grammar": 2,
+          "topic": 2,
+          "output": 2
+        },
+        "reason": "due item",
+        "selectedUI": [
+          "transfer_challenge"
+        ],
+        "lessonId": "fixture-lesson",
+        "stage": "READY",
+        "candidateIds": [
+          "lie-in"
+        ],
+        "reasonCodes": [
+          "due"
+        ]
+      }
+    },
+    {
+      "id": "prepared-hint",
+      "expectedValid": true,
+      "record": {
+        "entity": "HintEvent",
+        "schemaVersion": "4.0-draft.2",
+        "eventId": "fixture-hint",
+        "taskId": "fixture-task",
+        "tryIndex": 2,
+        "sequence": 1,
+        "kind": "keyword",
+        "exactHint": "lie",
+        "status": "prepared",
+        "source": "assistant",
+        "recordedAt": "2026-12-09T09:00:00+08:00"
+      }
+    },
+    {
+      "id": "schedule",
+      "expectedValid": true,
+      "record": {
+        "entity": "ReviewSchedule",
+        "schemaVersion": "4.0-draft.2",
+        "learnerRef": "fixture-learner",
+        "targetId": "lie-in",
+        "dueAt": "2026-12-10T09:00:00+08:00",
+        "intervalDays": 1,
+        "lastEvidenceId": "fixture-evidence",
+        "timezone": "Asia/Shanghai",
+        "policyVersion": "fixture-v1",
+        "revision": 1
+      }
+    },
+    {
+      "id": "unknown-upgrade",
+      "expectedValid": false,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": "fixture-attempt",
+        "targetId": "lie-in",
+        "kind": "production_observed",
+        "verdict": "correct",
+        "assistance": "unknown",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "fixture",
+        "sourceRef": "fixture-attempt",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing",
+        "proposedLevel": "S4"
+      }
+    },
+    {
+      "id": "guided-independent",
+      "expectedValid": false,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": "fixture-attempt",
+        "targetId": "lie-in",
+        "kind": "independent_production",
+        "verdict": "correct",
+        "assistance": "guided",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "fixture",
+        "sourceRef": "fixture-attempt",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing",
+        "proposedLevel": "S4"
+      }
+    },
+    {
+      "id": "single-event-s6",
+      "expectedValid": false,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": "fixture-attempt",
+        "targetId": "lie-in",
+        "kind": "retention",
+        "verdict": "correct",
+        "assistance": "verified_unassisted",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "fixture",
+        "sourceRef": "fixture-attempt",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing",
+        "proposedLevel": "S6"
+      }
+    },
+    {
+      "id": "unrevealed-missing-time",
+      "expectedValid": false,
+      "record": {
+        "entity": "HintEvent",
+        "schemaVersion": "4.0-draft.2",
+        "eventId": "fixture-hint",
+        "taskId": "fixture-task",
+        "tryIndex": 2,
+        "sequence": 1,
+        "kind": "keyword",
+        "exactHint": "lie",
+        "status": "revealed",
+        "source": "assistant",
+        "recordedAt": "2026-12-09T09:00:00+08:00"
+      }
+    },
+    {
+      "id": "recognition-s3",
+      "expectedValid": false,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": "fixture-attempt",
+        "targetId": "lie-in",
+        "kind": "recognition",
+        "verdict": "correct",
+        "assistance": "unknown",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "fixture",
+        "sourceRef": "fixture-attempt",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing",
+        "proposedLevel": "S3"
+      }
+    },
+    {
+      "id": "selfreport-upgrade",
+      "expectedValid": false,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": "fixture-attempt",
+        "targetId": "lie-in",
+        "kind": "self_report",
+        "verdict": "correct",
+        "assistance": "unknown",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "fixture",
+        "sourceRef": "fixture-attempt",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing",
+        "proposedLevel": "S1"
+      }
+    },
+    {
+      "id": "wrong-answer-upgrade",
+      "expectedValid": false,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": "fixture-attempt",
+        "targetId": "lie-in",
+        "kind": "production_observed",
+        "verdict": "incorrect",
+        "assistance": "unknown",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "fixture",
+        "sourceRef": "fixture-attempt",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing",
+        "proposedLevel": "S2"
+      }
+    },
+    {
+      "id": "unsupported-interval",
+      "expectedValid": false,
+      "record": {
+        "entity": "ReviewSchedule",
+        "schemaVersion": "4.0-draft.2",
+        "learnerRef": "fixture-learner",
+        "targetId": "lie-in",
+        "dueAt": "2026-12-10T09:00:00+08:00",
+        "intervalDays": 9,
+        "lastEvidenceId": "fixture-evidence",
+        "timezone": "Asia/Shanghai",
+        "policyVersion": "fixture-v1",
+        "revision": 1
+      }
+    },
+    {
+      "id": "exposure-no-attempt",
+      "expectedValid": true,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": null,
+        "targetId": "lie-in",
+        "kind": "exposure",
+        "verdict": "unscored",
+        "assistance": "unknown",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "ui_exposure",
+        "sourceRef": "fixture-lesson",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing"
+      }
+    },
+    {
+      "id": "verified-production",
+      "expectedValid": true,
+      "record": {
+        "entity": "LearningEvidence",
+        "schemaVersion": "4.0-draft.2",
+        "evidenceId": "fixture-evidence",
+        "sourceAttemptId": "fixture-attempt",
+        "targetId": "lie-in",
+        "kind": "independent_production",
+        "verdict": "correct",
+        "assistance": "verified_unassisted",
+        "contextId": "fixture-context",
+        "observedAt": "2026-12-09T09:00:00+08:00",
+        "source": "fixture",
+        "sourceRef": "fixture-attempt",
+        "dimension": "production",
+        "policyVersion": "fixture-v1",
+        "evidenceQuote": "lies in testing",
+        "proposedLevel": "S4"
+      }
+    }
+  ]
+}

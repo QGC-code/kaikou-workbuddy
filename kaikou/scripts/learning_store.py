@@ -181,12 +181,13 @@ def verify_event_reference(conn, event_id, kind, lesson_id):
     return json.loads(row["body"])
 
 
-def commit_event(conn, request):
+def commit_event(conn, request, *, locked=False):
     event = validate_request(request)
     fingerprint = canonical({k: v for k, v in request.items() if k != "expected_revision"})
     lesson_id = event.get("lesson_id")
 
-    conn.execute("BEGIN IMMEDIATE")
+    if not locked:
+        conn.execute("BEGIN IMMEDIATE")
     try:
         state = get_status(conn)
         existing = conn.execute("SELECT revision, request FROM events WHERE id = ?", (event["id"],)).fetchone()
@@ -207,6 +208,9 @@ def commit_event(conn, request):
             (event["id"], revision, lesson_id, event["kind"], event.get("day", now.date().isoformat()),
              now.isoformat(timespec="seconds"), canonical(event["body"]), fingerprint),
         )
+        if event["kind"] == "learning_evidence":
+            from kaikou.scripts import evidence_store
+            evidence_store.apply(conn, event, revision)
         cursor = request.get("cursor", state["cursor"])
         if cursor is not None:
             cursor_lesson = cursor.get("lesson_id")
@@ -246,12 +250,15 @@ def public_event(row):
 
 def history(conn, args):
     day = iso_day(args.date) if args.date else None
-    rows = conn.execute(
-        """SELECT id, revision, lesson_id, kind, day, occurred_at, body FROM events
-        WHERE (? IS NULL OR day = ?) AND (? IS NULL OR lesson_id = ?) AND revision > ?
-        ORDER BY revision LIMIT ?""",
-        (day, day, args.lesson, args.lesson, args.after, args.limit + 1),
-    ).fetchall()
+    clauses = ["revision > ?"]
+    values = [args.after]
+    for column, value in (("day", day), ("lesson_id", args.lesson)):
+        if value is not None:
+            clauses.append(column + " = ?")
+            values.append(value)
+    sql = ("SELECT id, revision, lesson_id, kind, day, occurred_at, body FROM events WHERE "
+           + " AND ".join(clauses) + " ORDER BY revision LIMIT ?")
+    rows = conn.execute(sql, [*values, args.limit + 1]).fetchall()
     events = [public_event(row) for row in rows[:args.limit]]
     return {"events": events, "next_after": events[-1]["revision"] if len(rows) > args.limit else None}
 
@@ -284,6 +291,7 @@ def main(arguments=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init")
     commands.add_parser("status")
+    commands.add_parser("insights")
     fetch = commands.add_parser("event")
     fetch.add_argument("--id", required=True)
     write = commands.add_parser("commit")
@@ -307,6 +315,13 @@ def main(arguments=None):
             with closing(connect(args.db, writable=args.command == "commit")) as conn:
                 if args.command == "status":
                     result = get_status(conn)
+                elif args.command == "insights":
+                    from kaikou.scripts import evidence_store
+                    conn.execute("BEGIN")
+                    status = get_status(conn)
+                    result = evidence_store.report(conn,(status["cursor"] or {}).get("stage","INPUT"),
+                                                   datetime.now(BEIJING).date().isoformat())
+                    result["archiveRevision"] = status["revision"]
                 elif args.command == "commit":
                     source = args.input.read_bytes() if args.input else sys.stdin.buffer.read()
                     result = commit_event(conn, parse_document(source.decode("utf-8-sig")))
@@ -346,4 +361,5 @@ def main(arguments=None):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
     raise SystemExit(main())

@@ -1,0 +1,6 @@
+{
+  "edition": "agent-universal",
+  "policy": "kaikou-4.0.0",
+  "schema": "4.0-draft.2",
+  "schemaSha256": "833aeb2439e709eeac1036296dea3c6189c69e6d2b637a6bb953a46665122e7a"
+}

@@ -2,6 +2,8 @@
 
 在 WorkBuddy 聊天框学英语，在电脑浏览器里回看原文、逐句精读、原始作答和纠错。工作台会读取实际保存的学习记录，按日期归档，展示到期表达，也可以导出 Markdown 笔记。
 
+本分支为 **4.0.0-rc.1 测试版**。本轮使用源码目录运行 `python run.py serve`。dist 和根目录的技能 ZIP 仍是旧版发行物。启动工作台后可直接提交当前题，刷新读回待反馈断点。组件与证据录入示例见 [交互协议](kaikou/references/activities.md)。
+
 **[下载 v0.3.0 完整包](https://github.com/QGC-code/kaikou-workbuddy/raw/refs/heads/main/dist/KAIKOU-WorkBuddy-v0.3.0.zip)** · [单独下载 WorkBuddy 技能](https://github.com/QGC-code/kaikou-workbuddy/raw/refs/heads/main/kaikou-skill.zip)
 
 完整包内含复习网站、Windows 启动文件和可导入的技能 ZIP。已在干净解压目录通过 13 项自动测试，覆盖档案、续练、导出与备份；WorkBuddy 客户端导入和浏览器实机验收待验证。

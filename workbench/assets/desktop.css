@@ -90,3 +90,11 @@ footer { display: flex; justify-content: space-between; gap: 12px; padding: 24px
   .guide-grid { grid-template-columns: 1fr; }
   .section-head { flex-wrap: wrap; }
 }
+
+#activity article { padding-block: 1rem; border-top: 1px solid var(--rule); }
+#activity article > p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#activity article > button { margin: .3rem .4rem .3rem 0; min-height: 40px; }
+#activity label { display: grid; gap: .4rem; margin-block: .75rem; }
+#activity textarea, #activity select { font: inherit; padding: .65rem; max-width: 100%; }
+#activity textarea { min-height: 5em; resize: vertical; }
+#activity [role=status] { min-height: 1em; }

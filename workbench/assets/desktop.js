@@ -287,3 +287,18 @@ document.addEventListener("visibilitychange", () => {
 });
 showTab(false);
 refresh(true);
+
+byId("insights").addEventListener("toggle", async () => {
+  if (!byId("insights").open) return;
+  const host = byId("evidence-list");
+  try {
+    const data = await api("/api/insights");
+    host.replaceChildren(node("p",data.evidenceCount ? "已归档证据 "+data.evidenceCount+" 条" : "尚无可追溯的学习证据。"));
+    for (const [id,target] of Object.entries(data.targets)) {
+      const detail = node("details");
+      detail.append(node("summary",id+" · S"+target.level+" · "+(target.due || "待观察")));
+      detail.append(node("p","证据编号 "+target.sources.join("、")));
+      host.append(detail);
+    }
+  } catch (error) {host.textContent = error.message;}
+});

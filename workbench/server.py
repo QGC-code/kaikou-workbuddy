@@ -14,10 +14,14 @@ import webbrowser
 from kaikou.scripts import learning_store as archive
 
 
+from kaikou.scripts import interactions
+
+
 ASSETS = Path(__file__).resolve().parent / "assets"
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/desktop.css": ("desktop.css", "text/css; charset=utf-8"),
+    "/activities.js": ("activities.js", "text/javascript; charset=utf-8"),
     "/desktop.js": ("desktop.js", "text/javascript; charset=utf-8"),
 }
 LABELS = {
@@ -156,8 +160,40 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         except (sqlite3.DatabaseError, OSError):
             self.json(503, {"error": "暂时无法读取本地档案，请刷新或重启工作台。"})
 
+    def do_POST(self):
+        if self.headers.get("Host") != self.server.origin.removeprefix("http://") or self.headers.get("Origin") != self.server.origin:
+            self.json(403, {"error":"请从本机工作台提交。"})
+            return
+        if self.path != "/api/attempt" or self.headers.get_content_type() != "application/json":
+            self.json(400, {"error":"未知的提交方式。"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length","0"))
+            if not 0 < length <= 100000:
+                raise ValueError("Invalid request length")
+            data = archive.parse_document(self.rfile.read(length).decode("utf-8"))
+            with closing(archive.connect(self.server.database,writable=True)) as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                result = interactions.submit(conn,data)
+                conn.commit()
+            self.json(200,result)
+        except archive.StoreError as exc:
+            self.json(409 if exc.code in {"revision_conflict","event_conflict"} else 400, {"error":str(exc)})
+        except (ValueError,TypeError):
+            self.json(400, {"error":"提交内容格式有误。"})
+        except (sqlite3.DatabaseError,OSError):
+            self.json(503, {"error":"暂时无法确认保存。请用原请求重试。"})
+
     def route_data(self, conn, path, query):
-        if path == "/api/overview":
+        if path == "/api/activity":
+            conn.execute("BEGIN")
+            self.json(200, interactions.active(conn))
+        elif path == "/api/insights":
+            from kaikou.scripts.evidence_store import report
+            conn.execute("BEGIN")
+            state = archive.get_status(conn)
+            self.json(200,report(conn,(state["cursor"] or {}).get("stage","INPUT"),day_now()))
+        elif path == "/api/overview":
             self.json(200, overview(conn))
         elif path == "/api/dates":
             before = archive.iso_day(query.get("before", [""])[0])

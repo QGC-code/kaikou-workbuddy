@@ -7,6 +7,7 @@
   <title>开口 · 学习工作台</title>
   <link rel="stylesheet" href="/desktop.css">
   <script defer src="/desktop.js"></script>
+  <script defer src="/activities.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳转到学习内容</a>
@@ -32,6 +33,7 @@
       </dl>
     </section>
     <p id="notice" role="status" aria-live="polite" class="notice" hidden></p>
+    <section id="activity" class="single" aria-label="当前学习活动" hidden></section>
     <section id="journal" class="workspace">
       <aside class="rail" aria-label="按日期查看">
         <h2>学习日期</h2>
@@ -52,6 +54,7 @@
     </section>
     <section id="review" class="single" hidden>
       <div class="section-head"><div><p class="label">间隔复习</p><h2>到期复习</h2></div></div>
+      <details id="insights"><summary>查看证据来源与复习安排</summary><div id="evidence-list"></div></details>
       <div id="review-items" class="cards"></div>
       <button class="quiet" id="more-review" type="button" hidden>加载更多复习项</button>
     </section>
