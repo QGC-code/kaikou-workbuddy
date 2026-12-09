@@ -278,7 +278,7 @@ def bounded_limit(value):
     return limit
 
 
-def main():
+def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, required=True)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -298,7 +298,7 @@ def main():
     due.add_argument("--limit", type=bounded_limit, default=100)
     save = commands.add_parser("backup")
     save.add_argument("--to", type=Path, required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(arguments)
 
     try:
         if args.command == "init":

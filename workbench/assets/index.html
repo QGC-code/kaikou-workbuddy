@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f4ed">
+  <title>开口 · 学习工作台</title>
+  <link rel="stylesheet" href="/desktop.css">
+  <script defer src="/desktop.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳转到学习内容</a>
+  <header class="top">
+    <a class="brand" href="#journal"><span aria-hidden="true" class="mark">开</span><span>开口 <small>KAIKOU</small></span></a>
+    <nav aria-label="工作台页面">
+      <a href="#journal" data-tab="journal">学习档案</a>
+      <a href="#review" data-tab="review">到期复习 <span class="count" id="nav-due" hidden></span></a>
+      <a href="#guide" data-tab="guide">使用方法</a>
+    </nav>
+    <button class="quiet" type="button" id="refresh">刷新记录</button>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="summary" aria-labelledby="summary-title">
+      <div>
+        <h1 id="summary-title">学习工作台</h1>
+        <p id="resume-text">正在读取学习进度…</p>
+      </div>
+      <dl class="numbers">
+        <div><dt>累计课次</dt><dd id="lessons-count">—</dd></div>
+        <div><dt>今日记录</dt><dd id="today-count">—</dd></div>
+        <div><dt>待复习</dt><dd id="due-count">—</dd></div>
+      </dl>
+    </section>
+    <p id="notice" role="status" aria-live="polite" class="notice" hidden></p>
+    <section id="journal" class="workspace">
+      <aside class="rail" aria-label="按日期查看">
+        <h2>学习日期</h2>
+        <label for="date-picker">查看指定日期</label>
+        <input id="date-picker" type="date">
+        <div id="dates" class="dates"></div>
+        <button id="more-dates" class="quiet" type="button" hidden>更早的记录</button>
+      </aside>
+      <div class="content">
+        <div class="section-head">
+          <div><p class="label" id="date-caption"></p><h2 id="journal-title">学习档案</h2></div>
+          <a class="quiet button-link" id="export" hidden download>导出 Markdown</a>
+        </div>
+        <button class="quiet" type="button" id="back-day" hidden>返回当天档案</button>
+        <div class="cards" id="entries"></div>
+        <button id="more-entries" type="button" class="quiet" hidden>加载更多记录</button>
+      </div>
+    </section>
+    <section id="review" class="single" hidden>
+      <div class="section-head"><div><p class="label">间隔复习</p><h2>到期复习</h2></div></div>
+      <div id="review-items" class="cards"></div>
+      <button class="quiet" id="more-review" type="button" hidden>加载更多复习项</button>
+    </section>
+    <section id="guide" class="single" hidden>
+      <div class="section-head"><div><p class="label">开口与工作台</p><h2>使用方法</h2></div></div>
+      <div class="guide-grid">
+        <article><p class="label">开始学习</p><h3>在 WorkBuddy 说「开口」</h3><p>在开口解压目录中开启任务，选择已导入的开口技能。第一次会先用一两轮真实作答定学习起点。</p></article>
+        <article><p class="label">接着上一次</p><h3>说「继续开口」</h3><p>在同一个开口项目开新聊天，技能会读取已保存的原题、原答或精读断点。</p></article>
+        <article><p class="label">回看课程</p><h3>按日期查看，按课程复习</h3><p>每条日志保留当时记录的全文。点击「整课档案」可跨日期查看同一课。</p></article>
+        <article><p class="label">保留自己的记录</p><h3>导出 Markdown</h3><p>可导出某天或整课的笔记。本地数据库位于项目的 data 目录，关掉网页也会保留。</p></article>
+      </div>
+    </section>
+  </main>
+  <footer><span>开口 KAIKOU</span><span>档案按北京时间归档</span></footer>
+</body>
+</html>
