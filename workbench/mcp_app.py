@@ -26,6 +26,8 @@ def resource():
 
 
 def dispatch(db, method, params):
+    if not isinstance(params, dict):
+        raise ValueError("params must be an object")
     if method=="initialize":
         return {"protocolVersion":params["protocolVersion"] if params.get("protocolVersion") in
                 ("2024-11-05","2025-03-26","2025-06-18","2025-11-25") else "2025-11-25",
@@ -53,8 +55,11 @@ def dispatch(db, method, params):
                     conn.execute("BEGIN")
                     result = interactions.active(conn)
                 else:
+                    arguments = params.get("arguments")
+                    if not isinstance(arguments, dict):
+                        raise ValueError("arguments must be an object")
                     conn.execute("BEGIN IMMEDIATE")
-                    result = interactions.submit(conn,params.get("arguments",{}))
+                    result = interactions.submit(conn, arguments)
                     conn.commit()
             return {"structuredContent":result,"content":[{"type":"text","text":json.dumps(result,ensure_ascii=False)}]}
         except (ValueError,OSError,archive.sqlite3.DatabaseError) as error:

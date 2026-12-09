@@ -25,3 +25,5 @@
 实际原答和待反馈断点一起提交。继续前用 store status 和 store event 读回。若答复是否独立未知，请保留 unknown。教练可用本地 CLI 提交 learning_evidence 事件，body 需要 sourceAttemptId、targetId、dimension、kind、verdict、assistance、contextId、evidenceQuote。quote 必须逐字出自同课原答。verified_unassisted 另需可说明核实范围的 verification。识别正确与词块组装只支持理解。用 `python run.py store insights` 查询画像、证据边及下一教学动作。用 lesson.body.theme 的 daily 或 work 参与主题平衡，profile.difficulty 可分别记录 lexical、grammar、topic、output 的 1–5 档。词块无需单独复制历史库。
 
 支持 MCP Apps 的客户端可启动 stdio 命令 `python ABSOLUTE_PROJECT/run.py mcp`。read_activity 返回当前题面和资源，submit_activity 仅在学习者明确提交时使用。工作台和 MCP 指向同一数据库。授权被拒绝时可以复制原答到聊天或独立工作台；不重复使用新编号提交结果未知的原答。刷新后按 task 和 requestId 查询现有事件。离线网页只使用包内资源。
+
+证据提交后，目标的到期日会同事务同步到旧 `review_items` 调度（行 id 为 `adaptive:<targetId>`），`store due`、工作台到期计数与 `store insights` 的 `plan.reviewTargets` 因此是同一份合并调度；旧版手写的 review_items 行保留原 id 并一并合并，不被覆盖。升级旧档案后运行一次 `python run.py store sync-reviews` 可回填既有自适应目标（幂等）。`store insights` 的知识图谱分页返回：`--graph-after <revision>` 续页、`--graph-limit 1..500`，响应含 `graphTotal`/`graphNextAfter`；工作台 `/api/insights?graph_after=&graph_limit=` 同义。

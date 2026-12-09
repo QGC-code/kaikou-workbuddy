@@ -61,13 +61,39 @@ def parse_document(source):
             result[key] = value
         return result
 
-    return json.loads(source, object_pairs_hook=unique_keys)
+    try:
+        return json.loads(source, object_pairs_hook=unique_keys)
+    except RecursionError:
+        raise StoreError("invalid_input", "JSON is nested too deeply.") from None
 
 
 def iso_day(value):
-    if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
+    if not isinstance(value, str):
+        raise StoreError("invalid_input", "Dates must use YYYY-MM-DD.")
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        raise StoreError("invalid_input", "Dates must use YYYY-MM-DD.") from None
+    if parsed.isoformat() != value:
         raise StoreError("invalid_input", "Dates must use YYYY-MM-DD.")
     return value
+
+
+def review_item_view(item_id, due, item):
+    """Normalise a review_items row; id/due columns are authoritative.
+
+    Legacy rows may hold a non-object JSON payload or omit id/due inside
+    the payload; the row still represents a due item and must not crash
+    or silently disappear from the merged schedule.
+    """
+    try:
+        parsed = json.loads(item)
+    except (ValueError, TypeError):
+        parsed = None
+    view = dict(parsed) if isinstance(parsed, dict) else {"legacyPayload": parsed}
+    view["id"] = item_id
+    view["due"] = due
+    return view
 
 
 def nonempty_string(value, field):
@@ -93,6 +119,9 @@ def connect(path, *, writable=False):
             raise StoreError("schema_version", "This archive needs a compatible KAIKOU version.")
         conn.row_factory = sqlite3.Row
         return conn
+    except sqlite3.DatabaseError:
+        conn.close()
+        raise StoreError("wrong_archive", "This database does not belong to KAIKOU.") from None
     except BaseException:
         conn.close()
         raise
@@ -166,6 +195,8 @@ def validate_request(request):
         if not isinstance(item, dict):
             raise StoreError("invalid_input", "Each review update must be an object.")
         item_id = nonempty_string(item.get("id"), "review item id")
+        if item_id.startswith("adaptive:"):
+            raise StoreError("invalid_input", "review item ids starting with 'adaptive:' are reserved.")
         if item_id in ids:
             raise StoreError("invalid_input", "A review item can appear only once per commit.")
         ids.add(item_id)
@@ -183,10 +214,15 @@ def verify_event_reference(conn, event_id, kind, lesson_id):
 
 def commit_event(conn, request, *, locked=False):
     event = validate_request(request)
-    fingerprint = canonical({k: v for k, v in request.items() if k != "expected_revision"})
+    try:
+        fingerprint = canonical({k: v for k, v in request.items() if k != "expected_revision"})
+    except (RecursionError, ValueError, TypeError):
+        raise StoreError("invalid_input", "Request is not valid JSON data.") from None
     lesson_id = event.get("lesson_id")
 
-    if not locked:
+    if locked:
+        conn.execute("SAVEPOINT kaikou_commit")
+    else:
         conn.execute("BEGIN IMMEDIATE")
     try:
         state = get_status(conn)
@@ -194,7 +230,10 @@ def commit_event(conn, request, *, locked=False):
         if existing:
             if existing["request"] != fingerprint:
                 raise StoreError("event_conflict", "This event ID already has different content.")
-            conn.rollback()
+            if locked:
+                conn.execute("RELEASE kaikou_commit")
+            else:
+                conn.rollback()
             return {"revision": state["revision"], "event_revision": existing["revision"], "reused": True}
         if state["revision"] != request["expected_revision"]:
             raise StoreError("revision_conflict", "Read the latest state before retrying.", revision=state["revision"])
@@ -237,10 +276,17 @@ def commit_event(conn, request, *, locked=False):
                 "ON CONFLICT (id) DO UPDATE SET due = excluded.due, item = excluded.item",
                 (item["id"], item["due"], canonical(item)),
             )
-        conn.commit()
+        if locked:
+            conn.execute("RELEASE kaikou_commit")
+        else:
+            conn.commit()
         return {"revision": revision, "event_revision": revision, "reused": False}
     except BaseException:
-        conn.rollback()
+        if locked:
+            conn.execute("ROLLBACK TO kaikou_commit")
+            conn.execute("RELEASE kaikou_commit")
+        else:
+            conn.rollback()
         raise
 
 
@@ -249,6 +295,10 @@ def public_event(row):
 
 
 def history(conn, args):
+    if type(args.after) is not int or not 0 <= args.after <= 2**63 - 1:
+        raise StoreError("invalid_input", "history cursor out of range.")
+    if type(args.limit) is not int or not 1 <= args.limit <= 500:
+        raise StoreError("invalid_input", "history limit must be between 1 and 500.")
     day = iso_day(args.date) if args.date else None
     clauses = ["revision > ?"]
     values = [args.after]
@@ -291,7 +341,10 @@ def main(arguments=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init")
     commands.add_parser("status")
-    commands.add_parser("insights")
+    insights = commands.add_parser("insights")
+    insights.add_argument("--graph-after", type=int, default=0)
+    insights.add_argument("--graph-limit", type=bounded_limit, default=500)
+    commands.add_parser("sync-reviews")
     fetch = commands.add_parser("event")
     fetch.add_argument("--id", required=True)
     write = commands.add_parser("commit")
@@ -312,7 +365,7 @@ def main(arguments=None):
         if args.command == "init":
             result = init(args.db)
         else:
-            with closing(connect(args.db, writable=args.command == "commit")) as conn:
+            with closing(connect(args.db, writable=args.command in ("commit", "sync-reviews"))) as conn:
                 if args.command == "status":
                     result = get_status(conn)
                 elif args.command == "insights":
@@ -320,8 +373,15 @@ def main(arguments=None):
                     conn.execute("BEGIN")
                     status = get_status(conn)
                     result = evidence_store.report(conn,(status["cursor"] or {}).get("stage","INPUT"),
-                                                   datetime.now(BEIJING).date().isoformat())
+                                                   datetime.now(BEIJING).date().isoformat(),
+                                                   graph_after=args.graph_after,
+                                                   graph_limit=args.graph_limit)
                     result["archiveRevision"] = status["revision"]
+                elif args.command == "sync-reviews":
+                    from kaikou.scripts import evidence_store
+                    conn.execute("BEGIN IMMEDIATE")
+                    result = {"syncedReviewItems": evidence_store.sync_review_schedule(conn)}
+                    conn.commit()
                 elif args.command == "commit":
                     source = args.input.read_bytes() if args.input else sys.stdin.buffer.read()
                     result = commit_event(conn, parse_document(source.decode("utf-8-sig")))
@@ -337,10 +397,10 @@ def main(arguments=None):
                     result = {"event": public_event(row)}
                 elif args.command == "due":
                     rows = conn.execute(
-                        "SELECT item FROM review_items WHERE due <= ? ORDER BY due, id LIMIT ?",
+                        "SELECT id, due, item FROM review_items WHERE due <= ? ORDER BY due, id LIMIT ?",
                         (iso_day(args.date), args.limit),
                     )
-                    result = {"items": [json.loads(row[0]) for row in rows]}
+                    result = {"items": [review_item_view(r[0], r[1], r[2]) for r in rows]}
                 else:
                     result = backup(conn, args.to)
         output = {"ok": True, **result}

@@ -36,12 +36,19 @@ def day_now():
     return datetime.now(archive.BEIJING).date().isoformat()
 
 
+def _bounded_int(raw, maximum=2**63 - 1):
+    if not isinstance(raw, str) or not raw.isascii() or not raw.isdigit():
+        raise ValueError("Invalid integer parameter.")
+    value = int(raw)
+    if value > maximum:
+        raise ValueError("Integer parameter out of range.")
+    return value
+
+
 def history_params(parameters):
     lesson = parameters.get("lesson", [None])[0]
     day = parameters.get("date", [None])[0]
-    after = int(parameters.get("after", ["0"])[0])
-    if after < 0:
-        raise ValueError("Invalid history cursor.")
+    after = _bounded_int(parameters.get("after", ["0"])[0])
     return SimpleNamespace(lesson=lesson, date=day, after=after, limit=100)
 
 
@@ -76,10 +83,10 @@ def overview(conn):
 
 def list_due(conn, offset):
     rows = conn.execute(
-        "SELECT item FROM review_items WHERE due <= ? ORDER BY due, id LIMIT 101 OFFSET ?",
+        "SELECT id, due, item FROM review_items WHERE due <= ? ORDER BY due, id LIMIT 101 OFFSET ?",
         (day_now(), offset),
     ).fetchall()
-    return {"items": [json.loads(row["item"]) for row in rows[:100]],
+    return {"items": [archive.review_item_view(r["id"], r["due"], r["item"]) for r in rows[:100]],
             "next_offset": offset + 100 if len(rows) > 100 else None}
 
 
@@ -146,7 +153,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         if route.path in STATIC:
             file, mime = STATIC[route.path]
-            self.respond(200, (ASSETS / file).read_bytes(), mime)
+            try:
+                self.respond(200, (ASSETS / file).read_bytes(), mime)
+            except OSError:
+                self.json(404, {"error": "找不到此页面。"})
             return
         query = parse_qs(route.query)
         try:
@@ -192,8 +202,14 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             from kaikou.scripts.evidence_store import report
             conn.execute("BEGIN")
             state = archive.get_status(conn)
-            self.json(200,report(conn,(state["cursor"] or {}).get("stage","INPUT"),day_now()))
+            graph_after = _bounded_int(query.get("graph_after", ["0"])[0])
+            graph_limit = _bounded_int(query.get("graph_limit", ["500"])[0], 500)
+            if not 1 <= graph_limit:
+                raise ValueError("Invalid graph pagination.")
+            self.json(200,report(conn,(state["cursor"] or {}).get("stage","INPUT"),day_now(),
+                                 graph_after=graph_after, graph_limit=graph_limit))
         elif path == "/api/overview":
+            conn.execute("BEGIN")
             self.json(200, overview(conn))
         elif path == "/api/dates":
             before = archive.iso_day(query.get("before", [""])[0])
@@ -201,9 +217,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         elif path == "/api/history":
             self.json(200, archive.history(conn, history_params(query)))
         elif path == "/api/review":
-            offset = int(query.get("offset", ["0"])[0])
-            if offset < 0:
-                raise ValueError("Invalid review cursor.")
+            offset = _bounded_int(query.get("offset", ["0"])[0])
             self.json(200, list_due(conn, offset))
         elif path == "/export":
             parameters = history_params(query)
@@ -217,7 +231,11 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
 def main(database, arguments):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", type=int, default=8765, help="Use 0 for an available port.")
+    def port(value):
+        if not value.isdigit() or int(value) > 65535:
+            raise argparse.ArgumentTypeError("port must be 0-65535")
+        return int(value)
+    parser.add_argument("--port", type=port, default=8765, help="Use 0 for an available port.")
     parser.add_argument("--no-browser", action="store_true")
     options = parser.parse_args(arguments)
     try:

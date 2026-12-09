@@ -53,7 +53,7 @@ class ActivityTest(unittest.TestCase):
         report=evidence_store.report(self.conn,"AWAITING_FEEDBACK","2026-01-01")
         self.assertEqual(report["graph"][0]["source"],"ev1")
         self.assertEqual(report["targets"]["really"]["level"],0)
-        with self.assertRaises(sqlite3.IntegrityError):
+        with self.assertRaisesRegex(ValueError,"duplicate evidence"):
             self.commit("learning_evidence","duplicate",obs)
         dest=self.db.with_suffix(".backup")
         archive.backup(self.conn,dest)
