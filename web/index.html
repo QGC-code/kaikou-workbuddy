@@ -346,12 +346,12 @@ const PRESETS={
  qwen:{name:"通义千问（兼容模式）",baseUrl:"https://dashscope.aliyuncs.com/compatible-mode/v1",model:"qwen-plus"},
  moonshot:{name:"Moonshot Kimi",baseUrl:"https://api.moonshot.cn/v1",model:"moonshot-v1-8k"},
  zhipu:{name:"智谱 GLM",baseUrl:"https://open.bigmodel.cn/api/paas/v4",model:"glm-4-flash"},
- tokenplan:{name:"阿里云 Token Plan",baseUrl:"https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",model:"deepseek-v4.1-flash",note:"需本地代理，公网直连会被跨域拦截",needsProxy:true},
+ tokenplan:{name:"阿里云 Token Plan",baseUrl:"https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",model:"deepseek-v4.1-flash",note:"需本地或云端代理，公网直连会被跨域拦截",needsProxy:true},
  custom:{name:"自定义 OpenAI 兼容接口",baseUrl:"",model:""}
 };
 const TOKEN_PLAN_HOST="token-plan.cn-beijing.maas.aliyuncs.com";
 function isLocalHost(){return ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname);}
-function effectiveMode(st){return isLocalHost()?st.mode:"direct";}
+function effectiveMode(st){if(st.mode==="worker")return "worker";return isLocalHost()?st.mode:"direct";}
 function isTokenPlan(base){try{return new URL(base).hostname===TOKEN_PLAN_HOST;}catch(e){return String(base||"").includes(TOKEN_PLAN_HOST);}}
 function connAdvice(status){
  if(status===401||status===403)return "Key 无效、过期或与该服务商不匹配：核对 Key 是否属于当前 Base URL 的服务商，并确认套餐已开通。";
@@ -363,8 +363,8 @@ function connAdvice(status){
  return "检查 Base URL、Key 与模型名是否属于同一服务商。";
 }
 let S=load();
-function load(){try{const s=JSON.parse(localStorage.getItem(LS_KEY));if(s&&s.version===1){s.settings=Object.assign({theme:"auto",accent:"indigo"},s.settings);if(!isLocalHost())s.settings.mode="direct";s.items=s.items||{};s.events=s.events||[];s.archive=s.archive||[];s.plans=s.plans||[];return s;}}catch(e){}
- return {version:1,settings:{preset:"deepseek",baseUrl:PRESETS.deepseek.baseUrl,apiKey:"",model:PRESETS.deepseek.model,mode:isLocalHost()?"proxy":"direct",theme:"auto",accent:"indigo"},
+function load(){try{const s=JSON.parse(localStorage.getItem(LS_KEY));if(s&&s.version===1){s.settings=Object.assign({theme:"auto",accent:"indigo",proxyUrl:""},s.settings);if(!isLocalHost()&&s.settings.mode==="proxy")s.settings.mode="direct";s.items=s.items||{};s.events=s.events||[];s.archive=s.archive||[];s.plans=s.plans||[];return s;}}catch(e){}
+ return {version:1,settings:{preset:"deepseek",baseUrl:PRESETS.deepseek.baseUrl,apiKey:"",model:PRESETS.deepseek.model,mode:isLocalHost()?"proxy":"direct",proxyUrl:"",theme:"auto",accent:"indigo"},
  profile:{goal:"",selfLevel:"",calibAnswer:"",calibrated:false,difficulty:3},
  lesson:null,items:{},events:[],ielts:null,archive:[],plans:[]};}
 function save(){localStorage.setItem(LS_KEY,JSON.stringify(S));renderDueBadge();}
@@ -425,6 +425,7 @@ async function callAPI(userPrompt){
  const st=S.settings;
  if(!st.apiKey)throw new Error("尚未填写 API Key。点左栏「设置」,填入你自己的 Key(只保存在本机浏览器)。");
  if(!st.baseUrl||!st.model)throw new Error("API Base URL 或模型名为空，请到「设置」补全。");
+ if(effectiveMode(st)==="worker"&&!st.proxyUrl)throw new Error("尚未填写云端代理地址。点左栏「设置」，部署 web/worker.js 后把 workers.dev 地址填入。");
  const messages=[{role:"system",content:SYSTEM},{role:"user",content:userPrompt}];
  abortCtrl=new AbortController();streamText="";
  let resp;
@@ -432,12 +433,18 @@ async function callAPI(userPrompt){
   if(effectiveMode(st)==="proxy"){
     resp=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:abortCtrl.signal,
       body:JSON.stringify({baseUrl:st.baseUrl,apiKey:st.apiKey,model:st.model,messages,stream:true})});
+  }else if(effectiveMode(st)==="worker"){
+    resp=await fetch(st.proxyUrl.replace(/\/+$/,""),{method:"POST",signal:abortCtrl.signal,
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+st.apiKey,"X-Kaikou-Target":st.baseUrl},
+      body:JSON.stringify({model:st.model,messages,temperature:0.7,stream:true})});
   }else{
     resp=await fetch(st.baseUrl.replace(/\/+$/,"")+"/chat/completions",{method:"POST",signal:abortCtrl.signal,
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+st.apiKey},
       body:JSON.stringify({model:st.model,messages,temperature:0.7,stream:true})});
   }
- }catch(e){if(e.name==="AbortError")throw new Error("已取消本次生成。");throw e;}
+ }catch(e){if(e.name==="AbortError")throw new Error("已取消本次生成。");
+   if(effectiveMode(st)==="worker")throw new Error("云端代理不可达：检查代理地址是否正确、Worker 是否已部署，或 workers.dev 在当前网络是否可达。原始错误："+e.message);
+   throw e;}
  const ctype=resp.headers.get("content-type")||"";
  if(resp.ok&&ctype.includes("text/event-stream")&&resp.body){
    const reader=resp.body.getReader();const dec=new TextDecoder();let buf="",content="";
@@ -1018,37 +1025,49 @@ function ieltsHtml(){
 window.actPreset=function(k){const p=PRESETS[k];S.settings.preset=k;
  if(k!=="custom"){S.settings.baseUrl=p.baseUrl;S.settings.model=p.model;}
  if(p.needsProxy&&isLocalHost())S.settings.mode="proxy";
- if(!isLocalHost())S.settings.mode="direct";
+ else if(p.needsProxy&&S.settings.proxyUrl)S.settings.mode="worker";
+ else if(!isLocalHost()&&S.settings.mode==="proxy")S.settings.mode="direct";
  save();render();};
 window.actBaseInput=function(v){const el=document.getElementById("tokenPlanWarn");if(el)el.style.display=isTokenPlan(v)?"":"none";};
 window.actSaveSettings=function(){
  S.settings.baseUrl=document.getElementById("setBase").value.trim();
  S.settings.apiKey=document.getElementById("setKey").value.trim();
  S.settings.model=document.getElementById("setModel").value.trim();
- S.settings.mode=isLocalHost()?document.getElementById("setMode").value:"direct";
+ S.settings.mode=document.getElementById("setMode").value;
+ if(!isLocalHost()&&S.settings.mode==="proxy")S.settings.mode="direct";
+ S.settings.proxyUrl=document.getElementById("setProxyUrl").value.trim();
  save();toast("设置已保存到本机浏览器");render();};
 window.actTestConn=async function(btn){
  const base=document.getElementById("setBase").value.trim(),key=document.getElementById("setKey").value.trim(),
        model=document.getElementById("setModel").value.trim(),
-       mode=isLocalHost()?document.getElementById("setMode").value:"direct";
+       mode=document.getElementById("setMode").value,
+       proxyUrl=document.getElementById("setProxyUrl").value.trim();
  const out=document.getElementById("connResult");
  if(!base||!key||!model){out.innerHTML='<div class="error-box"><h3>连接失败</h3><div>Base URL、API Key、模型名都要填，测试会发一条最小对话请求验证。</div></div>';return;}
+ if(mode==="worker"&&!proxyUrl){out.innerHTML='<div class="error-box"><h3>连接失败</h3><div>还没填云端代理地址：先按仓库 web/worker.js 注释部署 Cloudflare Worker，再把 workers.dev 地址填进来。</div></div>';return;}
  btn.disabled=true;const orig=btn.innerHTML;
  btn.innerHTML='<span class="spin"></span> 正在测试连接';
  try{
   let resp;
   if(mode==="proxy")resp=await fetch("/api/test",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({baseUrl:base,apiKey:key,model})});
+  else if(mode==="worker")resp=await fetch(proxyUrl.replace(/\/+$/,""),{method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key,"X-Kaikou-Target":base},
+    body:JSON.stringify({model,messages:[{role:"user",content:"ping"}],max_tokens:1,stream:false})});
   else resp=await fetch(base.replace(/\/+$/,"")+"/chat/completions",{method:"POST",
     headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
     body:JSON.stringify({model,messages:[{role:"user",content:"ping"}],max_tokens:1,stream:false})});
   if(resp.ok){out.innerHTML='<div class="ok">连接成功，接口可达、Key 被接受且模型可用。</div>';}
-  else{const tx=await resp.text();out.innerHTML='<div class="error-box"><h3>连接失败(HTTP '+resp.status+')</h3><div>'+esc(connAdvice(resp.status))+'</div><details><summary>详情</summary><pre>'+esc(tx.slice(0,400))+'</pre></details></div>';}
+  else{const tx=await resp.text();let advice=connAdvice(resp.status);
+   if(mode==="worker"&&resp.status===403)advice="云端代理拒绝了请求：多为网页来源或目标主机不在 Worker 白名单内。确认从 https://qgc-code.github.io 打开、Base URL 是预设服务商之一；自部署域名需改 worker.js 的 ALLOWED_ORIGINS 后重新部署。";
+   else if(mode==="worker"&&resp.status===502)advice="云端代理已收到请求但转发失败：目标接口不可达，稍后重试或核对 Base URL。";
+   out.innerHTML='<div class="error-box"><h3>连接失败(HTTP '+resp.status+')</h3><div>'+esc(advice)+'</div><details><summary>详情</summary><pre>'+esc(tx.slice(0,400))+'</pre></details></div>';}
  }catch(e){
   let advice;
   if(mode==="proxy")advice="本机代理没响应：确认已在仓库根目录运行 python web/server.py，并从它给出的 localhost 地址打开本页。";
-  else if(isTokenPlan(base))advice="阿里云 Token Plan 接口没有跨域（CORS）头，公网页面直连会被浏览器拦截。解决：下载仓库后在本地运行 python web/server.py，用代理模式；或换 DeepSeek 官方 / DashScope 标准端点等支持 CORS 的接口直连。";
-  else advice="浏览器没能连上接口，常见原因是该接口不支持跨域（CORS）或网络不通。解决：换支持 CORS 的接口直连，或下载仓库后本地运行 python web/server.py 用代理模式。";
+  else if(mode==="worker")advice="云端代理不可达：检查代理地址是否正确、Worker 是否已部署成功；workers.dev 在大陆网络可能不稳定，可给 Worker 绑自己的域名。";
+  else if(isTokenPlan(base))advice="阿里云 Token Plan 接口没有跨域（CORS）头，公网页面直连会被浏览器拦截。解决：部署云端代理（web/worker.js）后选「云端代理」模式，或下载仓库后在本地运行 python web/server.py 用本机代理；也可换 DeepSeek 官方 / DashScope 标准端点等支持 CORS 的接口直连。";
+  else advice="浏览器没能连上接口，常见原因是该接口不支持跨域（CORS）或网络不通。解决：换支持 CORS 的接口直连，部署云端代理（web/worker.js），或下载仓库后本地运行 python web/server.py 用本机代理。";
   out.innerHTML='<div class="error-box"><h3>连接失败（跨域或网络）</h3><div>'+esc(e.message)+'</div><p class="muted small">'+esc(advice)+'</p></div>';}
  btn.disabled=false;btn.innerHTML=orig;};
 window.actAppearance=function(k,v){S.settings[k]=v;save();applyTheme();render();};
@@ -1064,16 +1083,19 @@ function settingsHtml(){
  Object.entries(PRESETS).map(([k,p])=>'<button class="provider '+(st.preset===k?"on":"")+'" onclick="actPreset(\''+k+'\')" aria-pressed="'+(st.preset===k)+'"><b>'+p.name+'</b><span>'+esc((p.note?p.note+" · ":"")+(p.baseUrl||"填任意 OpenAI 兼容接口"))+'</span></button>').join("")+
  '</div>'+
  '<label>API Base URL</label><input id="setBase" value="'+esc(st.baseUrl)+'" placeholder="https://api.deepseek.com/v1" oninput="actBaseInput(this.value)">'+
- '<div id="tokenPlanWarn" class="error-box" style="margin-top:12px;'+(isTokenPlan(st.baseUrl)?"":"display:none")+'"><h3>阿里云 Token Plan 需本地代理</h3><div>该接口没有跨域（CORS）头，公网直连会被浏览器拦截。解决：下载仓库后在本地运行 <b>python web/server.py</b>，从 localhost 打开并用代理模式；公网版请换 DeepSeek 官方 / DashScope 标准端点等支持 CORS 的接口。</div></div>'+
+ '<div id="tokenPlanWarn" class="error-box" style="margin-top:12px;'+(isTokenPlan(st.baseUrl)?"":"display:none")+'"><h3>阿里云 Token Plan 需代理</h3><div>该接口没有跨域（CORS）头，公网直连会被浏览器拦截。解决：部署 <b>web/worker.js</b> 云端代理后选「云端代理」模式，或下载仓库后在本地运行 <b>python web/server.py</b> 用本机代理；也可换 DeepSeek 官方 / DashScope 标准端点等支持 CORS 的接口直连。</div></div>'+
  '<label>API Key(只存本机 localStorage)</label><input id="setKey" type="password" value="'+esc(st.apiKey)+'" placeholder="sk-..." autocomplete="off">'+
  '<label>模型名</label><input id="setModel" value="'+esc(st.model)+'">'+
  '<label>调用方式</label><select id="setMode"><option value="proxy" '+(effectiveMode(st)==="proxy"?"selected":"")+(isLocalHost()?"":" disabled")+'>经本机 server.py 代理(解决 CORS,推荐)'+(isLocalHost()?"":"（公网静态版不可用）")+'</option>'+
+ '<option value="worker" '+(effectiveMode(st)==="worker"?"selected":"")+'>云端代理（Cloudflare Worker，公网版解决 CORS）</option>'+
  '<option value="direct" '+(effectiveMode(st)==="direct"?"selected":"")+'>浏览器直连 API(静态托管时用，需服务支持 CORS)</option></select>'+
- (isLocalHost()?"":'<p class="muted small">公网静态版没有本机代理，请用支持 CORS 的接口直连，或本地运行 python web/server.py。</p>')+
+ '<label>云端代理地址（选云端代理时填）</label><input id="setProxyUrl" value="'+esc(st.proxyUrl||"")+'" placeholder="https://kaikou-proxy.你的账号.workers.dev">'+
+ '<p class="muted small">部署方法见仓库 web/worker.js 文件头注释。Key 经你自己的 Worker 转发到目标接口；不要把代理地址公开给陌生人。</p>'+
+ (isLocalHost()?"":'<p class="muted small">公网静态版没有本机代理：可用云端代理，或用支持 CORS 的接口直连，或本地运行 python web/server.py。</p>')+
  '<div id="connResult" style="margin-top:12px"></div>'+
  '<div class="row"><button class="primary" onclick="actSaveSettings()">保存设置</button>'+
  '<button onclick="actTestConn(this)">测试连接</button></div>'+
- '<p class="muted small">代理模式下 Key 只经你自己运行的 server.py 转发到你配置的接口；直连模式下 Key 只发往你配置的接口。本页零外部资源，无 CDN、无外链字体图片。</p></div>'+
+ '<p class="muted small">本机代理模式下 Key 只经你自己运行的 server.py 转发；云端代理模式下 Key 经你自己部署的 Worker 转发；直连模式下 Key 只发往你配置的接口。本页零外部资源，无 CDN、无外链字体图片。</p></div>'+
  '<div class="card" id="appearance"><h2>外观</h2>'+
  '<label>深色模式</label><select onchange="actAppearance(\'theme\',this.value)">'+
  [["auto","跟随系统"],["light","浅色"],["dark","深色"]].map(([v,n])=>'<option value="'+v+'" '+(st.theme===v?"selected":"")+'>'+n+'</option>').join("")+'</select>'+

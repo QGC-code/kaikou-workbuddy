@@ -23,9 +23,20 @@ python server.py 9000     # 指定端口
 
 打开页面右上角「设置」：
 
-- 预设含 DeepSeek（`https://api.deepseek.com/v1`，默认）、通义千问兼容模式、Moonshot Kimi、智谱 GLM、阿里云 Token Plan，均为大陆可达服务；也可填任意 OpenAI 兼容接口。注意 Token Plan 接口无跨域（CORS）头，公网静态版直连会被浏览器拦截，需本地运行 `python web/server.py` 用代理模式。
+- 预设含 DeepSeek（`https://api.deepseek.com/v1`，默认）、通义千问兼容模式、Moonshot Kimi、智谱 GLM、阿里云 Token Plan，均为大陆可达服务；也可填任意 OpenAI 兼容接口。注意 Token Plan 接口无跨域（CORS）头，公网静态版直连会被浏览器拦截，需本地运行 `python web/server.py` 用本机代理，或部署下面的云端代理。
 - 填入你自己的 API Key 与模型名。未填 Key 时页面会明确提示，不会假装可用。
-- 调用方式二选一：经本机 `server.py` 代理（推荐，仅 localhost 打开时可用），或浏览器直连（静态托管时用，需接口服务支持 CORS）。公网静态版会自动禁用代理选项并默认直连。
+- 调用方式三选一：经本机 `server.py` 代理（推荐，仅 localhost 打开时可用）、云端代理（Cloudflare Worker，公网静态版解决 CORS，见下节）、或浏览器直连（需接口服务支持 CORS）。公网静态版会自动禁用本机代理选项。
+
+## 云端代理（Cloudflare Worker，公网版解决 CORS）
+
+阿里云 Token Plan 等接口没有 CORS 头，公网静态版直连会被浏览器拦截。部署一个自己的 Worker 代理即可：
+
+1. 登录 Cloudflare Dashboard → Workers & Pages → Create → 选 Worker，起名（如 `kaikou-proxy`）→ Deploy。
+2. 点 Edit code，删掉默认代码，粘贴本目录 `worker.js` 全部内容 → Deploy。
+3. 复制分配的 `https://<名字>.<账号>.workers.dev` 地址。
+4. 回到网页「设置」：调用方式选「云端代理（Cloudflare Worker）」，把地址填进「云端代理地址」，保存后测试连接。
+
+安全：`worker.js` 只允许 `https://qgc-code.github.io` 来源调用、只转发到白名单 API 主机（Token Plan、DashScope、DeepSeek、Moonshot、智谱），不是开放代理；自部署域名需改文件头 `ALLOWED_ORIGINS` 后重新部署。API Key 经你自己的 Worker 转发到目标接口，不落盘；不要把代理地址公开给陌生人使用。`workers.dev` 域名在大陆网络可能不稳定，可给 Worker 绑自己的域名。
 
 ## 部署
 
@@ -35,7 +46,7 @@ python server.py 9000     # 指定端口
 
 ## 安全说明
 
-- API Key 只保存在本机浏览器 localStorage，不上传任何第三方；代理模式下仅经你自己运行的 `server.py` 转发到你配置的接口，服务端不落盘、不记录 Key。
+- API Key 只保存在本机浏览器 localStorage，不上传任何第三方；本机代理模式下仅经你自己运行的 `server.py` 转发，云端代理模式下仅经你自己部署的 Worker 转发，服务端不落盘、不记录 Key。
 - 不要把填好 Key 的浏览器借给他人；公用电脑用完请在设置里清空本机数据。
 - 文本模式不评估发音，雅思模考只给暂定区间，不编造官方分数。
 
