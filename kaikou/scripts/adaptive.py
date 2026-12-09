@@ -13,6 +13,19 @@ STAGES = {"输入":"EXPLAIN", "听读":"EXPLAIN", "原文精读":"REVIEW", "原�
           "升级稿复习":"REPAIR_READY", "结课":"INPUT"}
 COMPONENTS = {"flashcard", "syntax_explorer", "error_repair", "sentence_builder",
               "semantic_contrast", "active_recall", "passage_reader", "transfer_challenge", "dashboard"}
+# Difficulty axes the planner adjusts (词汇/语法/话题/输出).
+AXES = ("lexical", "grammar", "topic", "output")
+# contract.schema.json pins evidence.dimension to this vocabulary. Observations are
+# recorded against the contract, so the planner has to translate before matching;
+# without this map only "grammar" could ever reach an axis.
+DIMENSION_AXES = {"vocabulary": "lexical", "grammar": "grammar", "comprehension": "lexical",
+                  "production": "output", "transfer": "output", "organization": "output"}
+
+
+def axis_of(observation):
+    """Difficulty axis an observation speaks to, or None when it carries none."""
+    dimension = observation.get("dimension")
+    return DIMENSION_AXES.get(dimension, dimension if dimension in AXES else None)
 
 
 def study_day(event):
@@ -83,7 +96,7 @@ def plan(snapshot, stage, today, topic_history=(), observations=(), difficulty=N
                  "AWAITING_FEEDBACK":"error_repair","REPAIR_EXPLAIN":"sentence_builder",
                  "REPAIR_REVIEW":"active_recall","REPAIR_READY":"transfer_challenge","RETEST":"transfer_challenge",
                  "OUTPUT":"transfer_challenge","COMPLETE":"dashboard"}.get(stage,"passage_reader")
-    levels = {axis:2 for axis in ("lexical","grammar","topic","output")}
+    levels = {axis:2 for axis in AXES}
     for axis,level in (difficulty or {}).items():
         if axis in levels and type(level) is int and 1<=level<=5:
             levels[axis]=level
@@ -92,7 +105,7 @@ def plan(snapshot, stage, today, topic_history=(), observations=(), difficulty=N
     # Change a single dimension for planning a new lesson only.
     if stage == "INPUT":
         for axis in levels:
-            relevant = [e for e in observations if e.get("dimension")==axis and
+            relevant = [e for e in observations if axis_of(e)==axis and
                         e.get("kind") in ("independent_production","transfer","retention","retrieval_failure")]
             recent = relevant[-3:]
             if len(recent)<3 or len({e["sourceAttemptId"] for e in recent})<3:

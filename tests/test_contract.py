@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from kaikou.scripts.adaptive import profile, plan, STAGES
+from kaikou.scripts.adaptive import profile, plan, STAGES, AXES, DIMENSION_AXES, axis_of
 
 CONTRACTS = ROOT/"kaikou/contracts"
 def read(name):
@@ -47,4 +47,39 @@ class SharedContract(unittest.TestCase):
         result = plan(snap,"READY","2026-02-01",["daily"])
         self.assertEqual((result["reviewTargets"],result["nextTheme"],result["component"]),(["lie-in"],"work","transfer_challenge"))
         self.assertEqual(result,plan(snap,"READY","2026-02-01",["daily"]))
+
+    def test_every_contract_dimension_reaches_a_difficulty_axis(self):
+        """A dimension the contract allows must never be silently ignored."""
+        schema = read("contract.schema.json")
+        allowed = schema["$defs"]["evidence"]["properties"]["dimension"]["enum"]
+        self.assertTrue(allowed)
+        for dimension in allowed:
+            with self.subTest(dimension=dimension):
+                self.assertIn(axis_of({"dimension":dimension}), AXES,
+                              f"{dimension} cannot move any difficulty axis")
+        # The contract vocabulary has no topic dimension, so topic is driven by the
+        # profile rather than by evidence; only require that no dimension is dropped.
+        self.assertEqual({axis_of({"dimension":d}) for d in allowed} & set(AXES),
+                         set(AXES) - {"topic"})
+
+    def test_contract_dimension_evidence_changes_difficulty(self):
+        base = {"targetId":"chunk","kind":"independent_production","verdict":"correct",
+                "assistance":"verified_unassisted","evidenceQuote":"x"}
+        def at(n,day,dimension):
+            return dict(base,evidenceId=str(n),sourceAttemptId="a"+str(n),contextId="c"+str(n),
+                        dimension=dimension,observedAt=day+"T03:00:00+08:00")
+        for dimension,axis in DIMENSION_AXES.items():
+            with self.subTest(dimension=dimension):
+                observations=[at(1,"2026-01-01",dimension),at(2,"2026-01-02",dimension),
+                              at(3,"2026-01-03",dimension)]
+                snapshot=profile(observations)
+                decision=plan(snapshot,"INPUT","2026-01-10",[],observations,{axis:2})
+                self.assertEqual(decision["difficultyChange"],axis)
+                self.assertEqual(decision["difficulty"][axis],3)
+                self.assertEqual(len(decision["evidenceIds"]),3)
+        # Only the planning stage adjusts difficulty; other stages must stay put.
+        observations=[at(1,"2026-01-01","vocabulary"),at(2,"2026-01-02","vocabulary"),
+                      at(3,"2026-01-03","vocabulary")]
+        snapshot=profile(observations)
+        self.assertIsNone(plan(snapshot,"READY","2026-01-10",[],observations,{"lexical":2})["difficultyChange"])
 
