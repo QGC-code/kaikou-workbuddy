@@ -1,0 +1,13 @@
+interface:
+  display_name: 开口 2.3 · KAIKOU
+  short_description: 原文与每篇个人化升级稿一次性全文精讲、复习、脱稿训练及长期学习记忆
+  default_prompt: 使用 $kaikou 恢复我的语料学习进度，按当前阶段继续。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
