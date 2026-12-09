@@ -6,6 +6,13 @@ from . import learning_store as store
 
 CHOICE = {"error_repair", "semantic_contrast"}
 STUDY = {"passage_reader", "syntax_explorer", "flashcard", "dashboard"}
+# revision is a concurrency token, not content. The store excludes it from its own
+# fingerprint, so a retry that reuses requestId must not be judged by it either.
+CONTENT = ("task", "index", "raw", "hintStatus", "preparedId")
+
+
+def content(data):
+    return {field: data.get(field) for field in CONTENT}
 
 
 def validate_nodes(body):
@@ -74,7 +81,7 @@ def submit(conn, data):
     existing = conn.execute("SELECT revision,body FROM events WHERE id=?",(event_id,)).fetchone()
     if existing:
         saved = json.loads(existing["body"])
-        if saved.get("submission")!=data:
+        if content(saved.get("submission") or {}) != content(data):
             raise store.StoreError("event_conflict","请求编号已用于另一份作答。")
         return {"id":event_id,"revision":existing["revision"],"result":saved.get("result")}
     view = active(conn)

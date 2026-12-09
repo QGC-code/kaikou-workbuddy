@@ -83,3 +83,37 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(interactions.active(self.conn)["nodes"],[])
         self.assertEqual(dispatch(self.db,"resources/read",{"uri":URI})["contents"][0]["mimeType"],"text/html;profile=mcp-app")
 
+    def test_replay_survives_a_moved_revision(self):
+        """A lost receipt must reconcile by requestId alone, never by revision."""
+        self.commit("question","q",{"prompt":"How would you decide?"},
+                    {"stage":"OUTPUT","question_id":"q","lesson_id":"lesson"})
+        attempt=dict(task="q",index=0,raw="  I 觉得 so.\nReally. ",revision=1,requestId="answer-001")
+        receipt=self.command(attempt)
+        # The archive moves on while the receipt is still in flight.
+        self.commit("interaction","task",{"stage":"AWAITING_FEEDBACK","textFallback":"fb",
+                  "nodes":[{"kind":"flashcard","prompt":"recall","detail":"chunk"}]})
+        for revision in (1,2,99):
+            with self.subTest(revision=revision):
+                replay=dict(attempt,revision=revision)
+                self.assertEqual(self.command(replay),receipt)
+        # A genuinely different answer under the same requestId is still a conflict.
+        with self.assertRaises(ValueError):
+            self.command(dict(attempt,revision=99,raw="a different answer"))
+        self.assertEqual(len(self.conn.execute("SELECT 1 FROM events WHERE kind='answer'").fetchall()),1)
+
+    def test_hint_replay_survives_a_moved_revision(self):
+        cursor={"stage":"REVIEW","lesson_id":"lesson"}
+        body={"stage":"REVIEW","textFallback":"whole lesson",
+              "nodes":[{"kind":"flashcard","prompt":"recall","detail":"chunk"}]}
+        self.commit("interaction","task",body,cursor)
+        data=dict(task="task",index=0,raw="chunk",requestId="prepare-1",revision=1,hintStatus="prepared")
+        prepared=self.command(data)
+        reveal=dict(data,requestId="reveal-01",revision=2,hintStatus="revealed",preparedId=prepared["id"])
+        confirmed=self.command(reveal)
+        for revision in (2,7,99):
+            with self.subTest(revision=revision):
+                self.assertEqual(self.command(dict(reveal,revision=revision)),confirmed)
+        with self.assertRaises(ValueError):
+            self.command(dict(reveal,revision=99,raw="other"))
+        self.assertEqual(len(self.conn.execute("SELECT 1 FROM events WHERE kind='hint'").fetchall()),2)
+
