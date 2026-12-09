@@ -346,11 +346,25 @@ const PRESETS={
  qwen:{name:"通义千问（兼容模式）",baseUrl:"https://dashscope.aliyuncs.com/compatible-mode/v1",model:"qwen-plus"},
  moonshot:{name:"Moonshot Kimi",baseUrl:"https://api.moonshot.cn/v1",model:"moonshot-v1-8k"},
  zhipu:{name:"智谱 GLM",baseUrl:"https://open.bigmodel.cn/api/paas/v4",model:"glm-4-flash"},
+ tokenplan:{name:"阿里云 Token Plan",baseUrl:"https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",model:"deepseek-v4.1-flash",note:"需本地代理，公网直连会被跨域拦截",needsProxy:true},
  custom:{name:"自定义 OpenAI 兼容接口",baseUrl:"",model:""}
 };
+const TOKEN_PLAN_HOST="token-plan.cn-beijing.maas.aliyuncs.com";
+function isLocalHost(){return ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname);}
+function effectiveMode(st){return isLocalHost()?st.mode:"direct";}
+function isTokenPlan(base){try{return new URL(base).hostname===TOKEN_PLAN_HOST;}catch(e){return String(base||"").includes(TOKEN_PLAN_HOST);}}
+function connAdvice(status){
+ if(status===401||status===403)return "Key 无效、过期或与该服务商不匹配：核对 Key 是否属于当前 Base URL 的服务商，并确认套餐已开通。";
+ if(status===404)return "接口路径或模型不存在：核对 Base URL 是否完整（通常以 /v1 结尾）、模型名是否与服务商控制台一致。";
+ if(status===405)return "接口不接受这种请求方式：多为 Base URL 路径不对或该套餐接口不支持此端点；核对 Base URL，Token Plan 请改用本地代理。";
+ if(status===400)return "请求参数被拒：多为模型名不对或套餐未开通该模型；核对模型名与套餐权益。";
+ if(status===429)return "请求过频或额度不足：稍后重试，或检查套餐余额/限流。";
+ if(status>=500)return "服务商接口暂时异常：稍后重试。";
+ return "检查 Base URL、Key 与模型名是否属于同一服务商。";
+}
 let S=load();
-function load(){try{const s=JSON.parse(localStorage.getItem(LS_KEY));if(s&&s.version===1){s.settings=Object.assign({theme:"auto",accent:"indigo"},s.settings);s.items=s.items||{};s.events=s.events||[];s.archive=s.archive||[];s.plans=s.plans||[];return s;}}catch(e){}
- return {version:1,settings:{preset:"deepseek",baseUrl:PRESETS.deepseek.baseUrl,apiKey:"",model:PRESETS.deepseek.model,mode:"proxy",theme:"auto",accent:"indigo"},
+function load(){try{const s=JSON.parse(localStorage.getItem(LS_KEY));if(s&&s.version===1){s.settings=Object.assign({theme:"auto",accent:"indigo"},s.settings);if(!isLocalHost())s.settings.mode="direct";s.items=s.items||{};s.events=s.events||[];s.archive=s.archive||[];s.plans=s.plans||[];return s;}}catch(e){}
+ return {version:1,settings:{preset:"deepseek",baseUrl:PRESETS.deepseek.baseUrl,apiKey:"",model:PRESETS.deepseek.model,mode:isLocalHost()?"proxy":"direct",theme:"auto",accent:"indigo"},
  profile:{goal:"",selfLevel:"",calibAnswer:"",calibrated:false,difficulty:3},
  lesson:null,items:{},events:[],ielts:null,archive:[],plans:[]};}
 function save(){localStorage.setItem(LS_KEY,JSON.stringify(S));renderDueBadge();}
@@ -415,7 +429,7 @@ async function callAPI(userPrompt){
  abortCtrl=new AbortController();streamText="";
  let resp;
  try{
-  if(st.mode==="proxy"){
+  if(effectiveMode(st)==="proxy"){
     resp=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:abortCtrl.signal,
       body:JSON.stringify({baseUrl:st.baseUrl,apiKey:st.apiKey,model:st.model,messages,stream:true})});
   }else{
@@ -1002,26 +1016,40 @@ function ieltsHtml(){
 
 /* ============ 设置 ============ */
 window.actPreset=function(k){const p=PRESETS[k];S.settings.preset=k;
- if(k!=="custom"){S.settings.baseUrl=p.baseUrl;S.settings.model=p.model;}save();render();};
+ if(k!=="custom"){S.settings.baseUrl=p.baseUrl;S.settings.model=p.model;}
+ if(p.needsProxy&&isLocalHost())S.settings.mode="proxy";
+ if(!isLocalHost())S.settings.mode="direct";
+ save();render();};
+window.actBaseInput=function(v){const el=document.getElementById("tokenPlanWarn");if(el)el.style.display=isTokenPlan(v)?"":"none";};
 window.actSaveSettings=function(){
  S.settings.baseUrl=document.getElementById("setBase").value.trim();
  S.settings.apiKey=document.getElementById("setKey").value.trim();
  S.settings.model=document.getElementById("setModel").value.trim();
- S.settings.mode=document.getElementById("setMode").value;
+ S.settings.mode=isLocalHost()?document.getElementById("setMode").value:"direct";
  save();toast("设置已保存到本机浏览器");render();};
 window.actTestConn=async function(btn){
  const base=document.getElementById("setBase").value.trim(),key=document.getElementById("setKey").value.trim(),
-       mode=document.getElementById("setMode").value;
- const out=document.getElementById("connResult");btn.disabled=true;const orig=btn.innerHTML;
+       model=document.getElementById("setModel").value.trim(),
+       mode=isLocalHost()?document.getElementById("setMode").value:"direct";
+ const out=document.getElementById("connResult");
+ if(!base||!key||!model){out.innerHTML='<div class="error-box"><h3>连接失败</h3><div>Base URL、API Key、模型名都要填，测试会发一条最小对话请求验证。</div></div>';return;}
+ btn.disabled=true;const orig=btn.innerHTML;
  btn.innerHTML='<span class="spin"></span> 正在测试连接';
  try{
   let resp;
   if(mode==="proxy")resp=await fetch("/api/test",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({baseUrl:base,apiKey:key})});
-  else resp=await fetch(base.replace(/\/+$/,"")+"/models",{headers:{"Authorization":"Bearer "+key}});
-  if(resp.ok){out.innerHTML='<div class="ok">连接成功，接口可达且 Key 被接受。</div>';}
-  else{const t=await resp.text();out.innerHTML='<div class="error-box"><h3>连接失败(HTTP '+resp.status+')</h3><div>检查 Base URL 与 Key 是否属于同一服务商。</div><details><summary>详情</summary><pre>'+esc(t.slice(0,400))+'</pre></details></div>';}
- }catch(e){out.innerHTML='<div class="error-box"><h3>连接失败</h3><div>'+esc(e.message)+'</div><p class="muted small">直连模式可能是跨域被拦，改用本机代理模式再试。</p></div>';}
+    body:JSON.stringify({baseUrl:base,apiKey:key,model})});
+  else resp=await fetch(base.replace(/\/+$/,"")+"/chat/completions",{method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({model,messages:[{role:"user",content:"ping"}],max_tokens:1,stream:false})});
+  if(resp.ok){out.innerHTML='<div class="ok">连接成功，接口可达、Key 被接受且模型可用。</div>';}
+  else{const tx=await resp.text();out.innerHTML='<div class="error-box"><h3>连接失败(HTTP '+resp.status+')</h3><div>'+esc(connAdvice(resp.status))+'</div><details><summary>详情</summary><pre>'+esc(tx.slice(0,400))+'</pre></details></div>';}
+ }catch(e){
+  let advice;
+  if(mode==="proxy")advice="本机代理没响应：确认已在仓库根目录运行 python web/server.py，并从它给出的 localhost 地址打开本页。";
+  else if(isTokenPlan(base))advice="阿里云 Token Plan 接口没有跨域（CORS）头，公网页面直连会被浏览器拦截。解决：下载仓库后在本地运行 python web/server.py，用代理模式；或换 DeepSeek 官方 / DashScope 标准端点等支持 CORS 的接口直连。";
+  else advice="浏览器没能连上接口，常见原因是该接口不支持跨域（CORS）或网络不通。解决：换支持 CORS 的接口直连，或下载仓库后本地运行 python web/server.py 用代理模式。";
+  out.innerHTML='<div class="error-box"><h3>连接失败（跨域或网络）</h3><div>'+esc(e.message)+'</div><p class="muted small">'+esc(advice)+'</p></div>';}
  btn.disabled=false;btn.innerHTML=orig;};
 window.actAppearance=function(k,v){S.settings[k]=v;save();applyTheme();render();};
 window.actClearData=function(){if(confirm("清空本机全部学习记录与设置？")){localStorage.removeItem(LS_KEY);S=load();view="home";save();render();}};
@@ -1033,13 +1061,15 @@ function settingsHtml(){
  '<button class="nav-item" onclick="document.getElementById(\'appearance\').scrollIntoView({behavior:\'smooth\'})">'+icon("moon")+'外观</button>'+
  '<button class="nav-item" onclick="document.getElementById(\'dataSec\').scrollIntoView({behavior:\'smooth\'})">'+icon("layers")+'数据</button></div>'+
  '<div><div class="card"><h2>模型服务(大陆可达)</h2><div class="provider-grid">'+
- Object.entries(PRESETS).map(([k,p])=>'<button class="provider '+(st.preset===k?"on":"")+'" onclick="actPreset(\''+k+'\')" aria-pressed="'+(st.preset===k)+'"><b>'+p.name+'</b><span>'+esc(p.baseUrl||"填任意 OpenAI 兼容接口")+'</span></button>').join("")+
+ Object.entries(PRESETS).map(([k,p])=>'<button class="provider '+(st.preset===k?"on":"")+'" onclick="actPreset(\''+k+'\')" aria-pressed="'+(st.preset===k)+'"><b>'+p.name+'</b><span>'+esc((p.note?p.note+" · ":"")+(p.baseUrl||"填任意 OpenAI 兼容接口"))+'</span></button>').join("")+
  '</div>'+
- '<label>API Base URL</label><input id="setBase" value="'+esc(st.baseUrl)+'" placeholder="https://api.deepseek.com/v1">'+
+ '<label>API Base URL</label><input id="setBase" value="'+esc(st.baseUrl)+'" placeholder="https://api.deepseek.com/v1" oninput="actBaseInput(this.value)">'+
+ '<div id="tokenPlanWarn" class="error-box" style="margin-top:12px;'+(isTokenPlan(st.baseUrl)?"":"display:none")+'"><h3>阿里云 Token Plan 需本地代理</h3><div>该接口没有跨域（CORS）头，公网直连会被浏览器拦截。解决：下载仓库后在本地运行 <b>python web/server.py</b>，从 localhost 打开并用代理模式；公网版请换 DeepSeek 官方 / DashScope 标准端点等支持 CORS 的接口。</div></div>'+
  '<label>API Key(只存本机 localStorage)</label><input id="setKey" type="password" value="'+esc(st.apiKey)+'" placeholder="sk-..." autocomplete="off">'+
  '<label>模型名</label><input id="setModel" value="'+esc(st.model)+'">'+
- '<label>调用方式</label><select id="setMode"><option value="proxy" '+(st.mode==="proxy"?"selected":"")+'>经本机 server.py 代理(解决 CORS,推荐)</option>'+
- '<option value="direct" '+(st.mode==="direct"?"selected":"")+'>浏览器直连 API(静态托管时用，需服务支持 CORS)</option></select>'+
+ '<label>调用方式</label><select id="setMode"><option value="proxy" '+(effectiveMode(st)==="proxy"?"selected":"")+(isLocalHost()?"":" disabled")+'>经本机 server.py 代理(解决 CORS,推荐)'+(isLocalHost()?"":"（公网静态版不可用）")+'</option>'+
+ '<option value="direct" '+(effectiveMode(st)==="direct"?"selected":"")+'>浏览器直连 API(静态托管时用，需服务支持 CORS)</option></select>'+
+ (isLocalHost()?"":'<p class="muted small">公网静态版没有本机代理，请用支持 CORS 的接口直连，或本地运行 python web/server.py。</p>')+
  '<div id="connResult" style="margin-top:12px"></div>'+
  '<div class="row"><button class="primary" onclick="actSaveSettings()">保存设置</button>'+
  '<button onclick="actTestConn(this)">测试连接</button></div>'+

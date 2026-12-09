@@ -119,10 +119,20 @@ class Handler(BaseHTTPRequestHandler):
                 base = str(payload["baseUrl"]).rstrip("/")
                 if not base.startswith(("http://", "https://")):
                     raise ValueError("baseUrl 必须以 http:// 或 https:// 开头")
+                # 最小对话请求验证 Key+模型（部分兼容接口无 /models 或返回 405）
                 req = urllib.request.Request(
-                    base + "/models",
-                    headers={"Authorization": "Bearer " + str(payload["apiKey"])},
-                    method="GET",
+                    base + "/chat/completions",
+                    data=json.dumps({
+                        "model": payload["model"],
+                        "messages": [{"role": "user", "content": "ping"}],
+                        "max_tokens": 1,
+                        "stream": False,
+                    }).encode("utf-8"),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + str(payload["apiKey"]),
+                    },
+                    method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=30) as resp:
                     self._send(resp.status, resp.read())

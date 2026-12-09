@@ -23,9 +23,9 @@ python server.py 9000     # 指定端口
 
 打开页面右上角「设置」：
 
-- 预设含 DeepSeek（`https://api.deepseek.com/v1`，默认）、通义千问兼容模式、Moonshot Kimi、智谱 GLM，均为大陆可达服务；也可填任意 OpenAI 兼容接口。
+- 预设含 DeepSeek（`https://api.deepseek.com/v1`，默认）、通义千问兼容模式、Moonshot Kimi、智谱 GLM、阿里云 Token Plan，均为大陆可达服务；也可填任意 OpenAI 兼容接口。注意 Token Plan 接口无跨域（CORS）头，公网静态版直连会被浏览器拦截，需本地运行 `python web/server.py` 用代理模式。
 - 填入你自己的 API Key 与模型名。未填 Key 时页面会明确提示，不会假装可用。
-- 调用方式二选一：经本机 `server.py` 代理（推荐），或浏览器直连（静态托管时用，需接口服务支持 CORS）。
+- 调用方式二选一：经本机 `server.py` 代理（推荐，仅 localhost 打开时可用），或浏览器直连（静态托管时用，需接口服务支持 CORS）。公网静态版会自动禁用代理选项并默认直连。
 
 ## 部署
 
