@@ -8,6 +8,14 @@
 
 完整包内含复习网站、Windows 启动文件和可导入的技能 ZIP。已在干净解压目录通过 13 项自动测试，覆盖档案、续练、导出与备份；WorkBuddy 客户端导入和浏览器实机验收待验证。
 
+## 三种用法（任选其一）
+
+1. **WorkBuddy 对话框（skill）**：按下面步骤导入技能，在聊天里说「开口」。记录写仓库根 `data/learning.sqlite`。
+2. **本地网页版（与档案共通，推荐）**：在仓库根运行 `python web/server.py`，浏览器打开 http://127.0.0.1:8765 。网页与对话框读写同一份 `data/learning.sqlite`：网页作答/证据/到期复习会写回档案，对话框和工作台能看到；反过来对话框的断点与到期项网页启动时也会读到。API Key 只存浏览器本地，不进档案。
+3. **WorkBuddy 发布静态网页**：把 `web/index.html` 单独发布即可用（设置里走浏览器直连 API）。此模式记录存浏览器 localStorage，**与本地档案不共通**，换浏览器/清数据会丢，适合临时体验。
+
+网页版详情见 [web/README.md](web/README.md)。
+
 ## Windows 快速开始
 
 1. 下载完整 ZIP，解压到自己电脑上的固定目录。工作台使用 **Python 3.10 或更新版本**，无须安装任何 pip 包。未安装 Python 时，先从 [Python 官方网站](https://www.python.org/downloads/windows/) 安装。
