@@ -52,7 +52,7 @@ button.danger:hover{background:var(--danger-soft)}
 input,select,textarea{font:inherit;width:100%;border:1px solid var(--border2);border-radius:var(--r-ctl);
  padding:9px 12px;background:var(--surface);color:var(--text)}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-textarea{min-height:104px;resize:vertical;line-height:1.7;scroll-margin-bottom:128px}
+textarea{min-height:104px;resize:vertical;line-height:1.7}
 label{display:block;font-size:14px;font-weight:600;margin:16px 0 4px}
 h1{font-size:24px;line-height:1.35;margin:0 0 8px;font-weight:650}
 h2{font-size:19px;line-height:1.4;margin:0 0 8px;font-weight:650}
@@ -62,8 +62,11 @@ p{margin:8px 0}ul{margin:6px 0;padding-left:22px}
 .icon{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .icon.sm{width:15px;height:15px}
 /* ===== 壳层：顶栏 + 左栏 + 主区(E1) ===== */
-header.topbar{height:56px;background:var(--surface);border-bottom:1px solid var(--border);
- position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:16px;padding:0 24px}
+body{height:100vh;overflow:hidden}
+.app-shell{display:grid;grid-template-columns:300px minmax(0,1fr);height:100vh}
+.main-col{display:flex;flex-direction:column;min-width:0;height:100vh;background:var(--bg)}
+header.topbar{height:54px;flex:none;background:var(--surface);border-bottom:1px solid var(--border);
+ display:flex;align-items:center;gap:16px;padding:0 24px}
 .logo{font-size:19px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
 .logo span{color:var(--accent)}
 .crumbs{color:var(--text2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -74,18 +77,37 @@ header.topbar{height:56px;background:var(--surface);border-bottom:1px solid var(
 .api-status .dot{width:8px;height:8px;border-radius:50%;background:var(--text3)}
 .api-status.on .dot{background:var(--s5)}
 .icon-btn{width:36px;height:36px;padding:0;justify-content:center;border-radius:var(--r-ctl)}
-.shell{display:grid;grid-template-columns:224px minmax(0,1fr);max-width:none;margin:0;align-items:start}
-aside.side{position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;padding:20px 16px 32px;
- border-right:1px solid var(--border)}
+aside.side{height:100vh;overflow-y:auto;display:flex;flex-direction:column;padding:18px 14px 14px;
+ background:var(--surface2);border-right:1px solid var(--border)}
+.side-brand{display:flex;align-items:center;gap:10px;padding:2px 8px 14px}
+.side-brand .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;
+ display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+.side-brand b{font-size:17px;letter-spacing:.02em;display:block;line-height:1.25}
+.side-brand span{font-size:12px;color:var(--text2);display:block;line-height:1.3}
+.new-lesson{width:100%;justify-content:flex-start;border-radius:12px;padding:11px 14px;margin-bottom:14px;
+ background:var(--surface);font-weight:650}
+.recent-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.recent-list button{display:block;width:100%;text-align:left;border:0;background:transparent;
+ padding:8px 10px;border-radius:10px;min-height:0}
+.recent-list button:hover{background:var(--surface)}
+.recent-list b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-list span{display:block;font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-foot{margin-top:auto;padding-top:16px;position:sticky;bottom:-14px;background:var(--surface2)}
+.side-user{display:flex;align-items:center;gap:10px;padding:10px;border-top:1px solid var(--border)}
+.side-user .avatar{width:34px;height:34px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+ display:grid;place-items:center;font-weight:800;flex:none}
+.side-user b{display:block;font-size:14px;line-height:1.3}
+.side-user span{display:block;font-size:12px;color:var(--text2);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.side-user .icon-btn{margin-left:auto;background:transparent;border-color:transparent}
 .side nav{display:flex;flex-direction:column;gap:2px}
 .nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;
  padding:9px 12px;border-radius:var(--r-ctl);color:var(--text2);position:relative;font-size:15px}
 .nav-item:hover{background:var(--surface2);color:var(--text)}
 .nav-item.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
-.nav-item.on::before{content:"";position:absolute;left:-16px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--accent)}
+.nav-item.on{background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
 .badge{margin-left:auto;background:var(--warn-soft);color:var(--warn);border-radius:999px;
  font-size:12px;font-weight:700;padding:0 8px;line-height:20px;font-variant-numeric:tabular-nums}
-.side-sec{margin-top:28px;padding-top:16px;border-top:1px solid var(--border)}
+.side-sec{margin-top:22px;padding-top:14px;border-top:1px solid var(--border)}
 .side-sec h4{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--text2)}
 .due-mini{list-style:none;margin:0;padding:0}
 .due-mini li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}
@@ -94,14 +116,33 @@ aside.side{position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;pa
 .ev-mini div{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-ctl);padding:8px 10px}
 .ev-mini b{display:block;font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums}
 .ev-mini span{font-size:12px;color:var(--text2)}
-main{padding:28px 30px 168px 30px;min-width:0}
-html{scroll-padding-bottom:128px}
-.wrap{width:100%;max-width:1120px;margin:0 auto}
-.wrap.wide{width:100%;max-width:1120px;margin:0 auto}
+main{flex:1;overflow-y:auto;padding:30px 36px 40px;min-width:0;scroll-padding-bottom:32px}
+.wrap{width:100%;max-width:960px;margin:0 auto}
+.wrap.wide{width:100%;max-width:960px;margin:0 auto}
+/* ===== 底部输入栏（对话式 composer） ===== */
+.composer-wrap{flex:none;padding:8px 36px 16px;background:var(--bg)}
+.composer-inner{max-width:960px;margin:0 auto}
+.composer{display:flex;align-items:flex-end;gap:6px;background:var(--surface);
+ border:1px solid var(--border2);border-radius:26px;padding:9px 10px 9px 12px;
+ box-shadow:0 6px 24px rgba(16,24,40,.08)}
+html[data-theme="dark"] .composer{box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.composer textarea{flex:1;border:0;background:transparent;min-height:26px;height:26px;max-height:150px;
+ resize:none;padding:6px 4px;line-height:1.55;scroll-margin-bottom:0}
+.composer textarea:focus{border:0;box-shadow:none}
+.composer textarea:disabled{color:var(--text3);cursor:default}
+.composer .round-btn{width:38px;height:38px;flex:none;padding:0;justify-content:center;border-radius:50%;
+ border-color:transparent;background:transparent;color:var(--text2)}
+.composer .round-btn:hover{background:var(--surface2);color:var(--text)}
+.composer .send-btn{background:var(--accent);border-color:var(--accent);color:#fff;width:auto;min-width:38px;
+ padding:0 16px;border-radius:999px;font-weight:650;gap:6px}
+.composer .send-btn:hover{background:var(--accent-hover);color:#fff}
+.composer .send-btn:disabled{background:var(--surface2);border-color:var(--border);color:var(--text3)}
+.composer-meta{display:flex;justify-content:space-between;gap:12px;padding:6px 14px 0;
+ font-size:12px;color:var(--text3)}
 @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .view{animation:rise .22s ease-out}
 /* ===== 卡片与区块(E17:普通卡片只用边框，阴影只给弹层) ===== */
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);padding:24px;margin:0 0 24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;margin:0 0 20px}
 .card.flat{background:transparent;border:0;padding:0}
 .notice{border:1px solid var(--warn);background:var(--warn-soft);border-radius:var(--r-ctl);padding:12px 16px;margin:0 0 16px}
 .error-box{border:1px solid var(--danger);background:var(--danger-soft);border-radius:var(--r-ctl);padding:14px 16px;margin:0 0 16px}
@@ -141,12 +182,12 @@ th{color:var(--text2);font-weight:600}
 .passage mark[data-lvl="S1"]{border-bottom-color:var(--s1)}
 .en{font-family:var(--font-en);font-size:18px;font-weight:600;line-height:1.6}
 .zh{color:var(--text2)}
-.word-pop{position:absolute;z-index:60;width:300px;background:var(--surface);border:1px solid var(--border);
+.word-pop{position:fixed;z-index:60;width:300px;background:var(--surface);border:1px solid var(--border);
  border-radius:var(--r-pop);box-shadow:var(--shadow-pop);padding:16px}
 .word-pop h3{margin:0 24px 4px 0;font-family:var(--font-en)}
 .word-pop .close{position:absolute;top:8px;right:8px}
 /* ===== 精讲卡(E4) ===== */
-.sent{border:1px solid var(--border);border-left:3px solid var(--s2);border-radius:var(--r-ctl);
+.sent{border:1px solid var(--border);border-left:3px solid var(--s2);border-radius:16px;
  padding:16px 20px;margin:0 0 12px;background:var(--surface)}
 .sent .en-row{display:flex;gap:8px;align-items:flex-start}
 .sent .en-row .en{flex:1}
@@ -159,18 +200,17 @@ th{color:var(--text2);font-weight:600}
 .kv{margin:8px 0}.kv b{color:var(--text);font-weight:650}
 .sect{font-size:13px;font-weight:650;color:var(--text2);border-bottom:1px solid var(--border);padding-bottom:4px;margin:16px 0 8px}
 /* ===== 底部操作条(E5) ===== */
-.action-bar{position:sticky;bottom:16px;z-index:30;display:flex;align-items:center;gap:8px;
- background:var(--surface);border:1px solid var(--border);border-radius:var(--r-pop);
- box-shadow:var(--shadow-pop);padding:12px 16px;margin-top:24px}
+.action-bar{display:flex;align-items:center;gap:8px;background:transparent;border:0;
+ padding:4px 2px;margin-top:18px}
 .action-bar .spacer{flex:1}
 .action-bar .hint{font-size:13px;color:var(--text3)}
 .menu-wrap{position:relative}
-.menu{position:absolute;bottom:calc(100% + 8px);left:0;min-width:200px;background:var(--surface);
+.menu{position:absolute;bottom:auto;top:calc(100% + 8px);left:0;min-width:200px;background:var(--surface);
  border:1px solid var(--border);border-radius:var(--r-pop);box-shadow:var(--shadow-pop);padding:6px;z-index:50}
 .menu button{display:flex;width:100%;border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:6px}
 .menu button:hover{background:var(--surface2)}
 /* ===== 反馈横幅(E6) ===== */
-.feedback-band{position:fixed;left:50%;transform:translate(-50%,120%);bottom:24px;z-index:80;
+.feedback-band{position:fixed;left:calc(50% + 150px);transform:translate(-50%,120%);bottom:118px;z-index:80;
  min-width:420px;max-width:720px;border-radius:var(--r-pop);padding:14px 20px;display:flex;gap:12px;align-items:center;
  box-shadow:var(--shadow-pop);transition:transform .22s ease-out}
 .feedback-band.show{transform:translate(-50%,0)}
@@ -245,7 +285,7 @@ th{color:var(--text2);font-weight:600}
 .steps-dots .dot-step.on .n{background:var(--accent);color:#fff;border-color:var(--accent)}
 .steps-dots .line{flex:1;height:1px;background:var(--border)}
 /* ===== Toast(E14) ===== */
-#toasts{position:fixed;right:24px;bottom:24px;z-index:90;display:flex;flex-direction:column;gap:8px}
+#toasts{position:fixed;right:24px;bottom:118px;z-index:90;display:flex;flex-direction:column;gap:8px}
 .toast{background:var(--text);color:var(--bg);border-radius:var(--r-ctl);padding:11px 16px;font-size:14px;
  box-shadow:var(--shadow-pop);display:flex;gap:8px;align-items:center;animation:rise .2s ease-out;max-width:360px}
 /* ===== 纠错对照 / 组件 ===== */
@@ -299,10 +339,14 @@ dialog::backdrop{background:rgba(16,24,40,.4)}
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M6.5 10L12 15.5 17.5 10M4 20h16"/></symbol>
 <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
 <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
 </defs></svg>
+<div class="app-shell">
+ <aside class="side" id="side" aria-label="主导航"></aside>
+ <div class="main-col">
 <header class="topbar">
- <div class="logo">开口 <span>KAIKOU</span></div>
  <div class="crumbs" id="crumbs"></div>
  <div class="top-actions">
   <button class="api-status" id="apiStatus" onclick="goView('settings')" aria-label="模型连接状态，点击进设置"></button>
@@ -310,9 +354,9 @@ dialog::backdrop{background:rgba(16,24,40,.4)}
   <button class="icon-btn" onclick="document.getElementById('shortcutsDlg').showModal()" aria-label="键盘快捷键"><svg class="icon"><use href="#i-keyboard"/></svg></button>
  </div>
 </header>
-<div class="shell">
- <aside class="side" id="side" aria-label="主导航"></aside>
  <main id="app" tabindex="-1"></main>
+ <footer class="composer-wrap" id="composer" aria-label="作答与操作栏"></footer>
+ </div>
 </div>
 <div id="toasts" aria-live="polite"></div>
 <div id="band" aria-live="polite"></div>
@@ -496,8 +540,8 @@ function busyHtml(){if(!busy)return "";
 function speak(text){if(!("speechSynthesis" in window)){toast("当前浏览器不支持朗读");return;}
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=0.95;speechSynthesis.speak(u);}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function voiceBtn(targetId){if(!SR)return '<span class="muted small">当前浏览器不支持语音输入，可打字作答。</span>';
- return '<button type="button" class="ghost" onclick="startVoice(\''+targetId+'\',this)" aria-label="语音输入" aria-pressed="false" title="点击开始录音，再点停止">'+icon("mic","sm")+'语音输入</button>';}
+function voiceBtn(targetId,compact){if(!SR)return compact?"":'<span class="muted small">当前浏览器不支持语音输入，可打字作答。</span>';
+ return '<button type="button" class="'+(compact?"round-btn":"ghost")+'" onclick="startVoice(\''+targetId+'\',this)" aria-label="语音输入" aria-pressed="false" title="点击开始录音，再点停止">'+icon("mic","sm")+(compact?"":"语音输入")+'</button>';}
 /* 语音输入：手动开关 + 追加模式。停顿导致浏览器自动断开时自动续录，
    只有用户再点一次「停止录音」才停；已有文本作为前缀永不清空。 */
 let voiceState=null;
@@ -845,7 +889,7 @@ function homeHtml(){
   '<label>你最想练什么?</label><select id="calGoal"><option>日常聊天</option><option>职场表达</option><option>雅思口语</option><option>自然交流与雅思口语</option></select>'+
   '<label>水平自述</label><select id="calLevel"><option>能说短句，自由表达吃力</option><option>能连续说几句，搭配时态不稳</option><option>能连贯回答并举例</option><option>能应对追问，表达灵活</option></select>'+
   '<label>实答一题:What is something you enjoy doing in your free time? Why?</label>'+
-  inputBox("calAnswer","用英文回答，可夹中文",voiceBtn("calAnswer"))+
+  '<p class="muted small">在底部输入框用英文回答，可夹中文，也可点麦克风语音输入。</p>'+
   '<div class="action-bar"><span class="hint">校准只用于定起点，不打分</span><span class="spacer"></span>'+
   '<button onclick="actDirectStart()">直接开始</button>'+
   '<button class="primary" id="primaryBtn" onclick="actCalibrate()" '+(busy?"disabled":"")+'>保存校准，开始第一课</button></div></div>';
@@ -854,7 +898,7 @@ function homeHtml(){
  const L=S.lesson;
  if(!L||L.stage==="COMPLETE"&&!L.summary){
   h+='<div class="card"><h1>开始新一课</h1><p class="muted">语料教学：原文 → 逐句精讲 → 全文复习 → 无提示作答 → 纠错升级稿 → 复测。</p>'+
-  '<label>话题方向(可选)</label><input id="topicHint" placeholder="如：工作沟通、旅行、科技看法">'+
+  '<p class="muted small">在底部输入框写话题方向（可选，如：工作沟通、旅行、科技看法），点右侧按钮开始。</p>'+
   '<div class="action-bar"><span class="spacer"></span><button class="primary" id="primaryBtn" onclick="actStartLesson()" '+(busy?"disabled":"")+'>生成语料，开始练习</button></div></div>'+
   '<div class="card"><h2>证据仪表盘</h2>'+dashboardHtml()+'</div>';
   return h;
@@ -879,9 +923,7 @@ function homeHtml(){
   actionBar(L,'<button class="primary" id="primaryBtn" onclick="actNext()" '+dis+'>准备好了，出题</button>');
  }else if(L.stage==="OUTPUT"||L.stage==="RETEST"){
   h+=componentHtml({kind:"transfer_challenge",prompt:L.question},99)+
-  '<div class="card"><label>你的回答(英文)</label>'+
-  inputBox("answerText","脱稿回答，可用语音输入",voiceBtn("answerText"))+
-  '<p class="muted small">草稿自动保存在本机，刷新不丢。<span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> 提交。</p></div>'+
+  '<p class="muted small">在底部输入框脱稿作答（英文，可语音输入）；草稿自动保存在本机，刷新不丢。<span class="kbd">Enter</span> 提交，<span class="kbd">Shift</span>+<span class="kbd">Enter</span> 换行。</p>'+
   actionBar(L,'<button class="primary" id="primaryBtn" onclick="actAnswer(\''+(L.stage==="RETEST"?"retest":"output")+'\')" '+dis+'>提交作答</button>');
  }else if(L.stage==="REPAIR_EXPLAIN"){
   const last=L.answers[L.answers.length-1];
@@ -1016,9 +1058,7 @@ function ieltsHtml(){
   '<div class="row"><button onclick="S.ielts=null;save();render()">再来一套</button></div></div>';
   return h;
  }
- h+='<label>你的回答（英文）</label><textarea id="ieltsText"></textarea><div class="row">'+voiceBtn("ieltsText")+
- '<button class="primary" onclick="actIeltsAnswer()">提交，下一题</button></div>'+
- '<p class="muted small">考试中不纠错、不点评；听不清可重读题面。</p></div>';
+ h+='<p class="muted small">在底部输入框作答（英文，可语音输入），点右侧按钮提交。考试中不纠错、不点评；听不清可重读题面。</p></div>';
  return h;
 }
 
@@ -1230,9 +1270,18 @@ function sidebarHtml(){
  const due=dueItems();const items=Object.values(S.items);
  const ev={recognition:0,guided:0,independent:0};
  items.forEach(i=>i.evidence.forEach(e=>{if(ev[e.kind]!=null)ev[e.kind]++;}));
- return '<nav aria-label="学习导航">'+NAV.map(([v,name,ic])=>
+ const recent=[];
+ if(S.lesson)recent.push({title:S.lesson.title,sub:"进行中 · "+STAGE_ZH[S.lesson.stage],go:"home"});
+ [...(S.archive||[])].reverse().slice(0,6).forEach(a=>recent.push(
+  {title:a.title||"未命名课程",sub:(a.created||"")+(a.topic?" · "+a.topic:""),go:"history"}));
+ return '<div class="side-brand"><div class="mark">开</div><div><b>开口 KAIKOU</b><span>语料驱动英语练习</span></div></div>'+
+ '<button class="new-lesson" onclick="goView(\'home\')">'+icon("plus","sm")+(S.lesson&&S.lesson.stage!=="COMPLETE"?"继续学习":"新课程")+'</button>'+
+ '<nav aria-label="学习导航">'+NAV.map(([v,name,ic])=>
   '<button class="nav-item '+(view===v?"on":"")+'" data-nav="'+v+'" onclick="goView(\''+v+'\')" aria-current="'+(view===v)+'">'+
   icon(ic)+name+(v==="review"?'<span class="badge" id="dueBadge"></span>':"")+'</button>').join("")+'</nav>'+
+ '<div class="side-sec"><h4>最近学习</h4>'+(recent.length?
+  '<ul class="recent-list">'+recent.map(r=>'<li><button onclick="goView(\''+r.go+'\')"><b>'+esc(r.title)+'</b><span>'+esc(r.sub)+'</span></button></li>').join("")+'</ul>'
+  :'<p class="muted small">暂无课程记录，完成第一课后会出现在这里。</p>')+'</div>'+
  '<div class="side-sec"><h4>今日到期</h4>'+(due.length?
   '<ul class="due-mini">'+due.slice(0,5).map(i=>'<li><span class="en-name">'+esc(i.canonical)+'</span><span class="muted small">'+i.level+'</span></li>').join("")+'</ul>'+
   '<button class="ghost" onclick="goView(\'review\')">开始复习会话</button>'
@@ -1240,8 +1289,54 @@ function sidebarHtml(){
  '<div class="side-sec"><h4>证据概览</h4><div class="ev-mini">'+
  '<div><b>'+items.length+'</b><span>目标词块</span></div><div><b>'+due.length+'</b><span>今日到期</span></div>'+
  '<div><b>'+ev.guided+'</b><span>提示产出</span></div><div><b>'+ev.independent+'</b><span>无提示产出</span></div></div>'+
- '<p class="muted small" style="margin-top:10px">按 <span class="kbd">Ctrl</span>+<span class="kbd">K</span> 打开命令面板</p></div>';
+ '<p class="muted small" style="margin-top:10px">按 <span class="kbd">Ctrl</span>+<span class="kbd">K</span> 打开命令面板</p></div>'+
+ '<div class="side-foot"><div class="side-user"><div class="avatar">K</div><div><b>KAIKOU 学习者</b><span>'+
+ esc(S.settings.apiKey?(S.settings.model||"已配置模型"):"未配置 API Key")+'</span></div>'+
+ '<button class="icon-btn" onclick="goView(\'settings\')" aria-label="设置">'+icon("gear")+'</button></div></div>';
 }
+/* ===== 底部输入栏：按当前状态绑定作答字段与主操作 ===== */
+function composerCtx(){
+ const L=S.lesson;
+ if(view==="settings")return{id:"",ph:"在上方修改设置，点右侧保存",send:"保存",act:"actSaveSettings()",off:true};
+ if(view==="review"){
+   const due=dueItems();
+   if(due.length&&!reviewFlipped)return{id:"",ph:"先在心里说出意思，再翻面",send:"翻面",act:"reviewFlip()",off:true};
+   if(due.length)return{id:"",ph:"在上方选择评分：不认识 / 认识 / 能造句",send:"评分",act:"",off:true,sendOff:true};
+   return{id:"",ph:"今天没有到期项",send:"开始新课",act:"goView('home')",off:true};}
+ if(view==="twin"||view==="history")
+   return{id:"",ph:"查看上方内容，或回到练习继续",send:"继续学习",act:"goView('home')",off:true};
+ if(view==="ielts"){
+   const m=S.ielts;
+   if(!m||m.stage==="report"&&!m.report)return{id:"",ph:"雅思口语模考：Part 1 → Part 2 → Part 3",send:"开始模考",act:"actIeltsStart()",off:true};
+   if(m.stage==="part2prep")return{id:"",ph:"准备时间：看题构思，不用输入",send:"开始长答",act:"actIeltsPrepDone()",off:true};
+   if(m.stage==="done")return{id:"",ph:"模考已完成",send:"生成反馈",act:"actIeltsReport()",off:true};
+   if(m.stage==="report")return{id:"",ph:"考后反馈在上方",send:"再来一套",act:"S.ielts=null;save();render()",off:true};
+   return{id:"ieltsText",ph:"用英文回答，可语音输入…",send:"提交，下一题",act:"actIeltsAnswer()"};}
+ if(!S.profile.calibrated&&!L)
+   return{id:"calAnswer",ph:"用英文回答校准题，可夹中文，可语音输入…",send:"保存校准",act:"actCalibrate()"};
+ if(!L||L.stage==="COMPLETE"&&!L.summary)
+   return{id:"topicHint",ph:"话题方向（可选）：如工作沟通、旅行、科技看法",send:"开始新课",act:"actStartLesson()"};
+ if(L.stage==="OUTPUT"||L.stage==="RETEST")
+   return{id:"answerText",ph:"脱稿回答（英文），可语音输入…",send:"提交作答",
+     act:"actAnswer('"+(L.stage==="RETEST"?"retest":"output")+"')"};
+ const sendMap={INPUT:"继续精讲",EXPLAIN:"继续复习",REVIEW:"准备输出",READY:"出题",
+   REPAIR_EXPLAIN:"继续复习",REPAIR_REVIEW:(L.retests<2?"开始复测":"生成总结"),COMPLETE:"下一篇"};
+ return{id:"",ph:STAGE_DO[L.stage]+" · 当前阶段无需输入，点右侧继续",
+   send:sendMap[L.stage]||"继续",act:"actNext()",off:true};
+}
+function composerHtml(){
+ const c=composerCtx();
+ const dis=busy||c.sendOff;
+ return '<div class="composer-inner"><div class="composer">'+
+ '<button type="button" class="round-btn" onclick="openPalette()" aria-label="功能菜单" title="功能菜单（Ctrl+K）">'+icon("plus")+'</button>'+
+ '<textarea id="'+(c.id||"composerText")+'" rows="1" placeholder="'+esc(c.ph)+'" aria-label="作答输入" '+(c.off?"disabled":"")+"></textarea>"+
+ (c.id?voiceBtn(c.id,true):"")+
+ '<button type="button" class="send-btn" id="composerSend" onclick="'+c.act+'" '+(dis?"disabled":"")+'>'+
+ (busy?'<span class="spin"></span>生成中':icon("send","sm")+esc(c.send))+'</button></div>'+
+ '<div class="composer-meta"><span>'+(c.id?'<span id="'+c.id+'-meta">0 词 · 无提示作答</span>':"KAIKOU · 语料 → 精讲 → 输出 → 复测")+
+ '</span><span>Enter 提交 · Shift+Enter 换行</span></div></div>';
+}
+
 function render(){
  applyTheme();
  document.getElementById("side").innerHTML=sidebarHtml();
@@ -1256,6 +1351,7 @@ function render(){
  const html=view==="settings"?settingsHtml():view==="review"?reviewHtml():view==="ielts"?ieltsHtml():
    view==="twin"?twinHtml():view==="history"?historyHtml():homeHtml();
  app.innerHTML='<div class="wrap'+(wide?" wide":"")+' view">'+html+'</div>';
+ document.getElementById("composer").innerHTML=composerHtml();
  renderDueBadge();restoreDrafts();
  if(view==="ielts"&&S.ielts&&["part1","part2prep","part2","part3"].includes(S.ielts.stage)){
    if(!examTimer)startExamClock();
@@ -1267,6 +1363,8 @@ const DRAFT_KEY="kaikou_web_draft";
 function drafts(){try{return JSON.parse(localStorage.getItem(DRAFT_KEY))||{};}catch(e){return {};}}
 document.addEventListener("input",e=>{
  const id=e.target.id;
+ if(e.target.closest&&e.target.closest(".composer")){const t=e.target;
+   t.style.height="26px";t.style.height=Math.min(150,t.scrollHeight)+"px";}
  if(["answerText","ieltsText","calAnswer","topicHint"].includes(id)){
    const d=drafts();d[id]=e.target.value;localStorage.setItem(DRAFT_KEY,JSON.stringify(d));}
  if(id&&id.endsWith("-text")||id==="answerText"||id==="ieltsText"||id==="calAnswer"){
@@ -1283,6 +1381,9 @@ document.addEventListener("keydown",e=>{
  const tag=(e.target.tagName||"").toLowerCase();
  const typing=tag==="textarea"||tag==="input"||tag==="select"||e.target.isContentEditable;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openPalette();return;}
+ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.target.closest&&e.target.closest(".composer")){
+   e.preventDefault();const b=document.getElementById("composerSend");
+   if(b&&!b.disabled)b.click();return;}
  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){const b=document.getElementById("primaryBtn")||
    [...document.querySelectorAll("button.primary")].pop();if(b&&!b.disabled)b.click();return;}
  if(e.key==="Escape"){closePop();return;}
